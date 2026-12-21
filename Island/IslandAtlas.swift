@@ -4,10 +4,10 @@ import SwiftUI
 private enum Chart {
   // Coordinates in the horizontal x-z plane, shared by SceneKit and the overlay.
   static let ports: [CGPoint] = [
-    .init(x: -7.7, y: -3.8), .init(x: -2.7, y: -4.6),
-    .init(x: 2.7, y: -4.4), .init(x: 7.65, y: -3.85),
-    .init(x: -7.55, y: 4.05), .init(x: -2.7, y: 4.65),
-    .init(x: 2.6, y: 4.4), .init(x: 7.65, y: 3.9),
+    .init(x: -7.7, y: -4.65), .init(x: -2.7, y: -4.85),
+    .init(x: 2.7, y: -4.85), .init(x: 7.65, y: -4.65),
+    .init(x: -7.55, y: 4.84), .init(x: -2.7, y: 4.86),
+    .init(x: 2.6, y: 4.86), .init(x: 7.65, y: 4.74),
   ]
   static let gardens: [CGPoint] = [-8.4, -5.2, -2, 2, 5.2, 8.4].map {
     CGPoint(x: $0, y: 0.38)
@@ -20,8 +20,8 @@ private struct AtlasCamera {
   let zoom: CGFloat
   let pan: CGSize
 
-  var unit: CGFloat { min(size.width / 23, size.height / 10.2) * zoom }
-  var tilt: CGFloat { min(0.84, max(0.56, size.height * 1.28 / max(size.width, 1))) }
+  var unit: CGFloat { min(size.width / 23, size.height / 11.3) * zoom }
+  var tilt: CGFloat { min(0.84, max(0.66, size.height * 1.28 / max(size.width, 1))) }
   func point(_ position: CGPoint) -> CGPoint {
     CGPoint(
       x: size.width / 2 + position.x * unit + pan.width,
@@ -145,7 +145,7 @@ struct IslandAtlas: View {
       )
       .contentShape(Rectangle())
     }
-    .position(x: center.x, y: center.y - view.unit * 0.08)
+    .position(x: center.x, y: center.y - view.unit * (position.y < 0 ? 0.48 : 0.08))
     .disabled(editing)
     .accessibilityLabel(place == .patterns ? "找规律，100关" : place.title)
     .accessibilityHint(active ? "下一站，\(place.hint)" : place.hint)
@@ -174,6 +174,10 @@ struct IslandAtlas: View {
 }
 
 private struct AtlasScene: UIViewRepresentable {
+  @Environment(\.scenePhase) private var phase
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  func makeCoordinator() -> AtlasRailway { AtlasRailway() }
+  static func dismantleUIView(_ scene: ToyView, coordinator: AtlasRailway) { coordinator.stop() }
   let camera: AtlasCamera
   let rewards: Int
   let lots: [Int]
@@ -183,10 +187,12 @@ private struct AtlasScene: UIViewRepresentable {
     let world = AtlasModel()
     world.populate()
     scene.content.addChildNode(world.root)
+    context.coordinator.mount(scene)
     return scene
   }
 
   func updateUIView(_ scene: ToyView, context: Context) {
+    context.coordinator.setRunning(phase == .active && !reduced)
     guard camera.unit > 0 else { return }
     SCNTransaction.begin()
     SCNTransaction.disableActions = true
@@ -252,7 +258,7 @@ private struct AtlasScene: UIViewRepresentable {
     _ parent: SCNNode, _ name: String, _ span: Float, _ x: Float,
     _ z: Float, _ yaw: Float = 0, _ level: Float = 0.05
   ) {
-    let rail = ["harbourEngine", "bayStation", "orchard", "blueSpruce", "shoreBoat"]
+    let rail = ["schoolBus", "bayStation", "orchard", "blueSpruce", "shoreBoat"]
     let model = rail.contains(name) ? Models.railway(name) : Models.make(name)
     let (lo, hi) = model.boundingBox
     let k = span / max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, 0.01)
@@ -291,11 +297,19 @@ private struct AtlasScene: UIViewRepresentable {
       block(bank, "ffe097", 0, 0, 0.68, 8, 0.08, 0.58, 0.03)
       for i in 0..<5 {
         let dx = Float(i) * 1.7 - 3.4
-        toy(bank, i % 2 == 0 ? "orchard" : "blueSpruce", 1.08, dx, -1.08)
+        toy(bank, i % 2 == 0 ? "orchard" : "blueSpruce", 0.95, dx, -0.91)
         flowers(bank, dx, 1.36)
       }
       for row: Float in [-1, 1] {
         bridge(sign * 5.2, row * 4.3, 2.3, sign * row * 0.14)
+      }
+    }
+    for z in [
+      IslandCircuit.centerZ - IslandCircuit.halfDepth,
+      IslandCircuit.centerZ + IslandCircuit.halfDepth,
+    ] {
+      for x: Float in [-1.1, -0.46, 0.46, 1.1] {
+        block(root, "875139", x, -0.42, Float(z), 0.24, 0.76, 0.83)
       }
     }
     bridge(0, 0.65, 2.45, 0)
@@ -321,11 +335,11 @@ private struct AtlasScene: UIViewRepresentable {
   private func landmark(_ land: SCNNode, _ place: Place) {
     switch place {
     case .town:
-      toy(land, "bayStation", 2.66, -0.48, -0.93, 0.12)
-      toy(land, "harbourEngine", 2.85, 0.24, 0.37, -0.24)
+      toy(land, "bayStation", 2.24, -0.48, -0.69, 0.12)
+      toy(land, "schoolBus", 2.52, 0.15, 0.59, -0.12)
     case .farm:
       cottage(add(land, SCNNode(), -0.72, 0, -0.38, 0.24), "fa5645")
-      toy(land, "orchard", 1.88, 0.96, -0.82)
+      toy(land, "orchard", 1.88, 0.96, -0.52)
       for j in 0..<3 {
         let x = 0.36 + Float(j) * 0.42
         toy(land, "carrot", 0.85, x, 0.25)
@@ -348,8 +362,8 @@ private struct AtlasScene: UIViewRepresentable {
         }
       }
     case .forest:
-      toy(land, "blueSpruce", 2.36, -1.07, -0.68)
-      toy(land, "orchard", 1.96, 1.11, -0.76)
+      toy(land, "blueSpruce", 2.08, -1.07, -0.36)
+      toy(land, "orchard", 1.72, 1.11, -0.48)
       toy(land, "bunny", 2.14, 0.08, 0.18, 0.19)
     case .home:
       cottage(add(land, SCNNode(), -0.46, 0, -0.27, -0.28), "488af5")
@@ -435,6 +449,6 @@ private struct AtlasScene: UIViewRepresentable {
         toy(root, j % 2 == 0 ? "tomato" : "corn", 0.79, -3.72 + Float(j) * 0.65, -5.86)
       }
     }
-    if rewards & 4 != 0 { toy(root, "shoreBoat", 1.98, 10.16, 1.91, -0.48, -0.41) }
+    if rewards & 4 != 0 { toy(root, "shoreBoat", 1.98, 10.45, 3.65, -0.48, -0.41) }
   }
 }
