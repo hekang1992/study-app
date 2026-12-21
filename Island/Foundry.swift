@@ -6,7 +6,12 @@ struct BuilderView: UIViewRepresentable {
   let slots: [Int?]
   let progress: Double, yaw: Double
   let stage: Bool
-  func makeUIView(context: Context) -> FoundryView { FoundryView(id, stage: stage) }
+  var dispatch: DispatchModel? = nil
+  func makeUIView(context: Context) -> FoundryView {
+    let view = FoundryView(id, stage: stage)
+    if let dispatch { ExpeditionArt.equip(view, dispatch) }
+    return view
+  }
   func updateUIView(_ view: FoundryView, context: Context) {
     view.drawKit(slots, phase: progress, yaw: yaw)
   }

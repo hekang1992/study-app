@@ -18,6 +18,8 @@ run_suite WorkshopBook WorkshopBook
 swiftc -module-cache-path work/FarmModuleCache Island/ModuleBuild.swift Tests/ModuleBuildTests.swift -o work/ModuleBuildTests
 cp Island/ModuleList.json Island/Workshop.json work/
 work/ModuleBuildTests
+swiftc -module-cache-path work/FarmModuleCache Island/ModuleBuild.swift Island/IslandJournal.swift Tests/JourneyTests.swift -o work/JourneyTests
+work/JourneyTests
 swiftc -module-cache-path work/FarmModuleCache Island/WorkshopMotion.swift Island/WorkshopAction.swift Tests/WorkshopMotionTests.swift -o work/WorkshopMotionTests
 work/WorkshopMotionTests
 run_suite RailBoard Rail

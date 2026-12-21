@@ -813,3 +813,131 @@ extension IslandExperience {
     check("下一关")
   }
 }
+
+extension IslandExperience {
+  func test37Connected() {
+    capture("atlas")
+    press("建造")
+    press("第1块地")
+    press("建造风车")
+    check("第1块地，风车")
+    press("完成")
+    capture("built")
+    press("快捷入口")
+    check("我的家园")
+    press("我的小岛")
+    press("故事")
+    capture("tales")
+    press("雨后修桥")
+    capture("garage")
+    press("维修挑战")
+    capture("fix")
+    press("维修铲斗")
+    press("出发")
+    capture("yard")
+    press("回维修站")
+    check("换抓斗")
+    press("出发")
+    for step in ["伸出大臂", "挖起沙土", "抬高转运", "倒入料箱"] {
+      let b = item(step)
+      XCTAssertTrue(b.wait(for: \.isEnabled, toEqual: true, timeout: 6))
+      b.tap()
+    }
+    check("下一站")
+    capture("result")
+    press("稍后继续")
+    check("继续故事")
+    app.terminate()
+    app.launch()
+    check("继续故事")
+    press("我的家园")
+    check("我的起重机")
+  }
+}
+extension IslandExperience {
+  private func tripRoad(_ name: String) {
+    capture(name + "Start")
+    for n in [13, 14, 15, 16, 17, 18, 30, 31, 32, 33, 34, 35] { press("第\(n/12+1)行，第\(n%12+1)列") }
+    press("发车")
+    capture(name + "Ride")
+    capture(name + "Load")
+  }
+  func test38Harvest() {
+    press("故事")
+    press("农场送餐")
+    for n in [2, 4, 14, 8, 8, 8] { press("第\(n/6+1)行，第\(n%6+1)列") }
+    check("下一站")
+    press("下一站")
+    capture("crates")
+    for i in 1...3 { press("采摘第\(i)个") }
+    press("右箱")
+    for i in 4...6 { press("采摘第\(i)个") }
+    check("下一站")
+    press("下一站")
+    press("海蓝")
+    press("换前越野轮外侧")
+    capture("van")
+    press("出发")
+    tripRoad("delivery")
+    XCTAssertTrue(item("下一站").waitForExistence(timeout: 16))
+    press("下一站")
+    capture("pizza")
+    for name in ["擀开面团", "拿胡萝卜", "洗胡萝卜", "切胡萝卜", "拿番茄", "切番茄", "转动烤箱旋钮", "转动烤箱旋钮", "上餐"] {
+      press(name)
+    }
+    check("回小岛")
+    press("回小岛")
+    check("快捷入口")
+  }
+  func test39Ocean() {
+    press("故事")
+    press("深海救援")
+    press("胡萝卜，重1")
+    press("胡萝卜，重1")
+    check("下一站")
+    press("下一站")
+    press("换快速桨")
+    press("莓红")
+    capture("subReady")
+    press("出发")
+    capture("subSea")
+    for d in ["向下", "向右", "向右", "向右", "向右", "向上"] { press(d) }
+    press("出发")
+    check("下一站")
+    press("下一站")
+    capture("learn")
+    press("小兔")
+    press("小鱼")
+    check("回小岛")
+    press("回小岛")
+    capture("rewards")
+  }
+  func test40Bridge() {
+    press("故事")
+    press("雨后修桥")
+    for (k, names) in [["伸出大臂", "挖起沙土", "抬高转运", "倒入料箱"], ["停靠货场", "升起吊钩", "移动货物", "放上货台"]]
+      .enumerated()
+    {
+      if k == 0 && item("我的起重机").exists { continue }
+      press("借一台")
+      press("出发")
+      for step in names {
+        let b = item(step)
+        XCTAssertTrue(b.wait(for: \.isEnabled, toEqual: true, timeout: 6))
+        b.tap()
+      }
+      check("下一站")
+      capture("machine\(k)")
+      press("下一站")
+    }
+    capture("lights")
+    press("红灯")
+    press("黄灯")
+    check("下一站")
+    press("下一站")
+    tripRoad("school")
+    XCTAssertTrue(item("回小岛").waitForExistence(timeout: 16))
+    press("回小岛")
+    capture("townSaved")
+  }
+}
