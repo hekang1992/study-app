@@ -31,6 +31,7 @@ struct ModuleStage: UIViewRepresentable {
   var target: Int? = nil
   var suggestion: PlacedPart? = nil
   var projection: BenchProjection? = nil
+  var install: (() -> Void)? = nil
 
   var sample: SampleAngle? = nil
   let draft: ModuleBuild
@@ -52,6 +53,7 @@ struct ModuleStage: UIViewRepresentable {
   private var angle: Float = 0.16, pitch: Float = 0.18
   private var dragged: PlacedPart?
   private var reviewing = false
+  private var hintStroke: CGPath?
   private var oldSize = CGSize.zero
   private var factor = 1.0
   init() {
@@ -166,7 +168,7 @@ struct ModuleStage: UIViewRepresentable {
         node.simdScale = SIMD3(repeating: Float(item.scale))
         node.eulerAngles.z = Float(item.turns) * Float.pi / 2
       }
-      if previous?.blueprint != change.blueprint || change.blueprint == nil { factor = 1 }
+      if change.draft.pieces.isEmpty && change.target == nil { factor = 1 }
     }
     for id in Set([previous?.selected, change.selected].compactMap({ $0 })) {
       guard let node = blocks[id] else { continue }
@@ -207,13 +209,14 @@ struct ModuleStage: UIViewRepresentable {
     if let hint = state.suggestion {
       low = simd_min(low, hint.center - hint.radius)
       high = simd_max(high, hint.center + hint.radius)
-    } else if let kit = state.blueprint {
+    }
+    if let kit = state.blueprint {
       for p in AssemblyGuide.sequences[kit] {
         let radius = SIMD3(p.size[0], p.size[1], p.size[2]) * 0.5
         low = simd_min(low, p.center - radius)
         high = simd_max(high, p.center + radius)
       }
-    } else if state.draft.pieces.isEmpty {
+    } else if state.draft.pieces.isEmpty && state.suggestion == nil {
       low = SIMD3(-185, 0, -55)
       high = SIMD3(185, 190, 55)
     }
@@ -248,6 +251,7 @@ struct ModuleStage: UIViewRepresentable {
       simd_quatf(angle: angle, axis: [0, 1, 0]) * simd_quatf(angle: -pitch, axis: [1, 0, 0])
     lens.simdOrientation = rot
     lens.simdPosition = rot.act([0, 0, 15000])
+    hintStroke = nil
     var half = span / 2 * factor
     if let source = state.target {
       let part = ModulePart.catalog[source]
@@ -259,6 +263,29 @@ struct ModuleStage: UIViewRepresentable {
       let fitY = abs(Double(local.y)) * bounds.midY / (bounds.midY - margin)
       half = max(half, fitX, fitY)
       let pixels = Double(bounds.height) / (2 * half)
+      // Project articulated centre lines with the same lens as the pin. A child's
+      // finger can cover a thin strut even when no triangle lies at the touch centre.
+      let pivots: [SIMD3<Double>]
+      switch (part.kit, part.title) {
+      case (1, "吊臂"): pivots = [[27, 80, 0], [99, 171, 0], [179, 171, 0]]
+      case (0, "大臂"): pivots = [[86, 87, 0], [151, 164, 0]]
+      case (0, "小臂"): pivots = [[151, 164, 0], [223, 96, 0]]
+      case (1, "木箱"), (1, "铁球"): pivots = [[179, 171, 0], [179, 38, 0]]
+      default: pivots = []
+      }
+      if !pivots.isEmpty {
+        let spine = CGMutablePath()
+        let translation = pin - part.installationPoint - center
+        for (i, pivot) in pivots.enumerated() {
+          let v = rot.inverse.act(SIMD3<Float>(pivot + translation))
+          let point = CGPoint(
+            x: bounds.midX + Double(v.x) * pixels, y: bounds.midY - Double(v.y) * pixels)
+          if i == 0 { spine.move(to: point) } else { spine.addLine(to: point) }
+        }
+        hintStroke = spine.copy(
+          strokingWithWidth: max(44, (part.isLoad ? 6 : 24) * pixels + 10), lineCap: .round,
+          lineJoin: .round, miterLimit: 1)
+      }
       state.projection?.publish(
         CGPoint(
           x: bounds.midX + Double(local.x) * pixels, y: bounds.midY - Double(local.y) * pixels))
@@ -288,9 +315,22 @@ struct ModuleStage: UIViewRepresentable {
     g.scale = 1
     frameCamera()
   }
+  func touchesHint(_ p: CGPoint) -> Bool {
+    guard let target = state?.target, let node = placeholders[target], !node.isHidden else {
+      return false
+    }
+    if hintStroke?.contains(p) == true { return true }
+    return !hitTest(
+      p,
+      options: [
+        .rootNode: node, .ignoreHiddenNodes: true, .categoryBitMask: 2, .firstFoundOnly: true,
+      ]
+    ).isEmpty
+  }
   @objc private func touchPart(_ g: UITapGestureRecognizer) {
     guard let state, state.sample == nil, !reviewing else { return }
-    state.pick(key(at: g.location(in: self)))
+    let p = g.location(in: self)
+    if touchesHint(p), let install = state.install { install() } else { state.pick(key(at: p)) }
   }
   @objc private func panScene(_ g: UIPanGestureRecognizer) {
     guard let state else { return }
@@ -298,7 +338,15 @@ struct ModuleStage: UIViewRepresentable {
       let touch = g.location(in: self)
       let movement = g.translation(in: self)
       let start = CGPoint(x: touch.x - movement.x, y: touch.y - movement.y)
-      let id = state.sample == nil && state.suggestion == nil ? key(at: start) : nil
+      if reviewing {
+        let pose = hub.presentation.simdOrientation
+        hub.removeAllActions()
+        hub.simdOrientation = pose
+      }
+      // In guided mode a swipe rotates the assembly. Only free builds move individual parts.
+      let id =
+        state.sample == nil && state.suggestion == nil && state.blueprint == nil
+        ? key(at: start) : nil
       dragged = reviewing ? nil : state.draft.pieces.first { $0.id == id && !$0.part.isRig }
       if let dragged { state.pick(dragged.id) }
     }
@@ -324,9 +372,9 @@ struct ModuleStage: UIViewRepresentable {
       }
       setNeedsDisplay()
     } else {
-      let sensitivity = state.sample == nil ? Float(145) : max(45, Float(bounds.width) / 4.5)
-      angle += Float(d.x) / sensitivity
-      pitch = max(-1.12, min(1.12, pitch + Float(d.y) / (state.sample == nil ? 175 : sensitivity)))
+      let sensitivity = max(65, Float(bounds.width) / 3.5)
+      angle -= Float(d.x) / sensitivity
+      pitch = max(-1.12, min(1.12, pitch + Float(d.y) / max(110, sensitivity)))
       state.sample?.yaw = angle
       state.sample?.pitch = pitch
       g.setTranslation(.zero, in: self)

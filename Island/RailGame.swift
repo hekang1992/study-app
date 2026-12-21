@@ -96,7 +96,8 @@ private struct RailRound: View {
   }
   @State private var overhead = false
   @State private var magnified = true
-  @State private var heldCell: Int?
+  @State private var heldPan: CGPoint?
+  @State private var settingOff = false
   private var layout: TownProjection {
     .init(columns: board.columns, rows: board.rows, overhead: overhead)
   }
@@ -106,65 +107,72 @@ private struct RailRound: View {
       let viewport = CGSize(width: proxy.size.width - 135 * s, height: proxy.size.height - 4)
       let u = min(viewport.width / layout.across, viewport.height / layout.span)
       let zoom: CGFloat = magnified ? 1.8 : 1
-      let focus = heldCell ?? board.route.last!
+      let focus = settingOff ? board.route[0] : board.route.last!
       let center = layout.center(focus)
-      let offset = layout.pan(center, unit: u * zoom, viewport: viewport)
+      let destination = heldPan ?? layout.pan(center, unit: u * zoom, viewport: viewport)
       let guide = driving || won || play.advanced ? nil : board.hint
       HStack(spacing: 16 * s) {
-        ZStack {
-          RailTown(
-            board: board, bus: bus, truck: delivery ? play.ride : nil, cargo: cargo,
-            bridgeLights: play.job == .school ? play.journal.lights : nil,
-            layout: layout, guide: guide, suggestion: suggestion,
-            alert: alert,
-            boarded: boarded, driving: driving, won: won, reduced: reduced, progress: progress,
-            zoom: zoom, focus: focus, unit: u
-          )
-          .id(bus)
-          .frame(width: viewport.width, height: viewport.height)
-          .opacity(won && !delivery ? 0 : 1)
-          .allowsHitTesting(false).accessibilityHidden(true)
+        TrackingViewport(offset: destination) { offset in
           ZStack {
-            ForEach(board.tiles.indices, id: \.self) { i in
-              let xy = layout.center(i)
-              Color.clear.frame(width: max(38, u * zoom * 0.78), height: max(36, u * zoom * 0.55))
-                .contentShape(Rectangle())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(cellLabel(i) + (guide == i ? "，推荐路线" : ""))
-                .accessibilityIdentifier("rail.cell.\(i)")
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { draw(i, tapping: true) }
-                .position(
-                  x: u * xy.x * zoom - offset.x + viewport.width / 2,
-                  y: u * xy.y * zoom - offset.y + viewport.height / 2)
-            }
-          }.frame(width: viewport.width, height: viewport.height)
-            .allowsHitTesting(!won && !driving)
-            .accessibilityHidden(won || driving)
-            .contentShape(Rectangle()).gesture(drawTrack(u * zoom, viewport, offset))
-            .onChange(of: drawing) { _, active in
-              if !active {
-                lastHit = nil
-                heldCell = nil
-              }
-            }
-
-          if won && delivery {
-            Label("两箱菜送到餐厅啦！", systemImage: "checkmark.circle.fill")
-              .font(.system(size: 19 * s, weight: .heavy)).foregroundStyle(.white)
-              .padding(.horizontal, 18 * s).padding(.vertical, 10 * s)
-              .background(Color.meadow, in: Capsule())
-              .frame(maxHeight: .infinity, alignment: .top).padding(.top, 12 * s)
-              .transition(.opacity)
-          } else if won {
-            ArrivalStage(
-              bus: bus, children: board.arrivalOrder.map(board.childModel), reduced: reduced
+            RailTown(
+              board: board, bus: bus, truck: delivery ? play.ride : nil, cargo: cargo,
+              bridgeLights: play.job == .school ? play.journal.lights : nil,
+              layout: layout, guide: guide, suggestion: suggestion,
+              alert: alert,
+              boarded: boarded, driving: driving, won: won, reduced: reduced, progress: progress,
+              zoom: zoom, cameraOffset: offset, unit: u
             )
-            .frame(width: viewport.width, height: min(viewport.height, viewport.width / 1.72))
-            .accessibilityLabel("到站欢呼，\(boarded.count)位小朋友")
-            .transition(.opacity)
-          }
-        }.frame(width: viewport.width, height: viewport.height).clipped()
+            .id(bus)
+            .frame(width: viewport.width, height: viewport.height)
+            .opacity(won && !delivery ? 0 : 1)
+            .allowsHitTesting(false).accessibilityHidden(true)
+            ZStack {
+              ForEach(board.tiles.indices, id: \.self) { i in
+                let xy = layout.center(i)
+                Color.clear.frame(width: max(38, u * zoom * 0.78), height: max(36, u * zoom * 0.55))
+                  .contentShape(Rectangle())
+                  .accessibilityElement(children: .ignore)
+                  .accessibilityLabel(cellLabel(i) + (guide == i ? "，推荐路线" : ""))
+                  .accessibilityIdentifier("rail.cell.\(i)")
+                  .accessibilityAddTraits(.isButton)
+                  .accessibilityAction { draw(i, tapping: true) }
+                  .position(
+                    x: u * xy.x * zoom - offset.x + viewport.width / 2,
+                    y: u * xy.y * zoom - offset.y + viewport.height / 2)
+              }
+            }.frame(width: viewport.width, height: viewport.height)
+              .allowsHitTesting(!won && !driving)
+              .accessibilityHidden(won || driving)
+              .contentShape(Rectangle()).gesture(drawTrack(u * zoom, viewport, offset))
+              .onChange(of: drawing) { _, active in
+                if !active {
+                  lastHit = nil
+                  heldPan = nil
+                }
+              }
+
+            if won && delivery {
+              Label("两箱菜送到餐厅啦！", systemImage: "checkmark.circle.fill")
+                .font(.system(size: 19 * s, weight: .heavy)).foregroundStyle(.white)
+                .padding(.horizontal, 18 * s).padding(.vertical, 10 * s)
+                .background(Color.meadow, in: Capsule())
+                .frame(maxHeight: .infinity, alignment: .top).padding(.top, 12 * s)
+                .transition(.opacity)
+            } else if won {
+              ArrivalStage(
+                bus: bus, children: board.arrivalOrder.map(board.childModel), reduced: reduced
+              )
+              .frame(width: viewport.width, height: min(viewport.height, viewport.width / 1.72))
+              .accessibilityLabel("到站欢呼，\(boarded.count)位小朋友")
+              .transition(.opacity)
+            }
+          }.frame(width: viewport.width, height: viewport.height).clipped()
+        }
+        .animation(
+          reduced || driving || heldPan != nil
+            ? nil : .easeInOut(duration: settingOff ? 0.30 : 0.16), value: destination
+        )
+        .allowsHitTesting(!settingOff)
         VStack(spacing: 8 * s) {
           HStack(spacing: 6 * s) {
             if !won && play.job == nil {
@@ -209,7 +217,18 @@ private struct RailRound: View {
           }
           if !won || play.job == nil { buttons(s) }
         }.font(.system(size: 18 * s, weight: .heavy, design: .rounded)).frame(width: 115 * s)
+          .disabled(settingOff)
       }.position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+    }
+    .task(id: settingOff) {
+      guard settingOff else { return }
+      if !reduced && magnified {
+        do { try await Task.sleep(for: .milliseconds(310)) } catch { return }
+      }
+      if !Task.isCancelled {
+        driving = true
+        settingOff = false
+      }
     }
     .task(id: driving) { if driving { await ride() } }
   }
@@ -236,9 +255,12 @@ private struct RailRound: View {
 
   private func cellLabel(_ i: Int) -> String {
     if delivery {
-      let name = cargo[i].map { $0.name + "箱" }
-        ?? (i == board.station ? "餐厅" : board.tiles[i] == "S" ? "送菜车" : board.tiles[i] == "#" ? "树" : "")
-      let state = i == board.station && !board.missing.isEmpty
+      let name =
+        cargo[i].map { $0.name + "箱" }
+        ?? (i == board.station
+          ? "餐厅" : board.tiles[i] == "S" ? "送菜车" : board.tiles[i] == "#" ? "树" : "")
+      let state =
+        i == board.station && !board.missing.isEmpty
         ? "先连通菜箱" : board.canExtend(to: i) ? "可铺路" : board.route.contains(i) ? "已有道路" : ""
       return "第\(i/board.columns+1)行，第\(i%board.columns+1)列，" + name + state
     }
@@ -267,13 +289,21 @@ private struct RailRound: View {
       .updating($drawing) { _, active, _ in active = true }
       .onChanged { value in
         guard !driving, !won else { return }
-        if heldCell == nil { heldCell = board.route.last }
+        if heldPan == nil { heldPan = pan }
         let p = value.location
         let tap = CGPoint(
           x: (p.x - viewport.width / 2 + pan.x) / unit,
           y: (p.y - viewport.height / 2 + pan.y) / unit)
         guard let i = target(tap) else { return }
         guard lastHit != i else { return }
+        // Ignore boundary jitter. A turn or backtrack requires entering the next tile.
+        if lastHit != nil {
+          let center = layout.center(i)
+          if abs(tap.x - center.x) > 0.52 || abs(tap.y - center.y) > (layout.overhead ? 0.55 : 0.43)
+          {
+            return
+          }
+        }
         let previous = lastHit
         lastHit = i
         // A fast stroke can skip touch samples, including entire cells.
@@ -381,7 +411,7 @@ private struct RailRound: View {
         } else {
           alert = []
           suggestion = nil
-          driving = true
+          settingOff = true
         }
       } label: {
         HStack(spacing: 5 * s) {
@@ -422,8 +452,11 @@ private struct RailRound: View {
           awarded = true
           play.complete()
         }
-        if play.job == nil { play.tell("小朋友们都到站啦！", sound: "win") }
-        else { IslandAudio.shared.play("win") }
+        if play.job == nil {
+          play.tell("小朋友们都到站啦！", sound: "win")
+        } else {
+          IslandAudio.shared.play("win")
+        }
       } else {
         alert = [board.route.last!]
         suggestion = board.hint
@@ -438,4 +471,16 @@ private struct RailRound: View {
       }
     } catch { return }
   }
+}
+
+// The renderer, accessibility frames and gesture conversion receive the same
+// interpolated camera position, including taps while the camera is following.
+private struct TrackingViewport<Content: View>: View, Animatable {
+  var offset: CGPoint
+  let content: (CGPoint) -> Content
+  var animatableData: AnimatablePair<CGFloat, CGFloat> {
+    get { .init(offset.x, offset.y) }
+    set { offset = CGPoint(x: newValue.first, y: newValue.second) }
+  }
+  var body: some View { content(offset) }
 }

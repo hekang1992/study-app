@@ -40,8 +40,11 @@ struct IslandAtlas: View {
 
   @State private var zoom: CGFloat = 1
   @State private var pan: CGSize = .zero
-  @GestureState private var drag: CGSize = .zero
-  @GestureState private var pinch: MagnifyGesture.Value?
+  @GestureState private var gesture = MapTouch()
+  private struct MapTouch {
+    var drag = CGSize.zero
+    var pinch: MagnifyGesture.Value?
+  }
 
   private func camera(_ size: CGSize, _ delta: CGSize, _ magnify: MagnifyGesture.Value?)
     -> AtlasCamera
@@ -53,7 +56,7 @@ struct IslandAtlas: View {
     func offset(
       _ current: CGFloat, _ move: CGFloat, _ pivot: CGFloat, _ span: CGFloat, _ extent: CGFloat
     ) -> CGFloat {
-      let limit = max(0, extent - span * 0.43)
+      let limit = max(min(span * 0.14, extent * 0.28), extent - span * 0.43)
       let shift = current * ratio + (pivot - 0.5) * span * (1 - ratio) + move
       return min(limit, max(-limit, shift))
     }
@@ -67,7 +70,7 @@ struct IslandAtlas: View {
   var body: some View {
     GeometryReader { proxy in
       let size = proxy.size
-      let view = camera(size, drag, pinch)
+      let view = camera(size, gesture.drag, gesture.pinch)
       ZStack {
         LinearGradient(
           colors: [Color(uiColor: UIColor(toy: "85e7ed")), Color(uiColor: UIColor(toy: "29b8dd"))],
@@ -96,18 +99,18 @@ struct IslandAtlas: View {
       .frame(width: size.width, height: size.height)
       .clipped().contentShape(Rectangle())
       .highPriorityGesture(
-        MagnifyGesture().updating($pinch) { value, live, _ in
-          live = value
-        }.onEnded { value in
-          let next = camera(size, .zero, value)
-          zoom = next.zoom
-          pan = next.pan
-        }.exclusively(
-          before: DragGesture(minimumDistance: 10).updating($drag) { value, shift, _ in
-            shift = value.translation
+        DragGesture(minimumDistance: 9)
+          .simultaneously(with: MagnifyGesture())
+          .updating($gesture) { value, state, _ in
+            if let pinch = value.second { state.pinch = pinch }
+            if state.pinch == nil { state.drag = value.first?.translation ?? .zero }
           }.onEnded { value in
-            pan = camera(size, value.translation, nil).pan
-          })
+            let pinch = value.second
+            let translation = pinch == nil ? value.first?.translation ?? .zero : .zero
+            let final = camera(size, translation, pinch)
+            zoom = final.zoom
+            pan = final.pan
+          }
       )
       .onChange(of: reset) {
         zoom = 1

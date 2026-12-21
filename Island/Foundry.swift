@@ -7,14 +7,23 @@ struct BuilderView: UIViewRepresentable {
   let progress: Double, yaw: Double
   let stage: Bool
   var dispatch: DispatchModel? = nil
+  var motion: WorkshopMove? = nil
   func makeUIView(context: Context) -> FoundryView {
     let view = FoundryView(id, stage: stage)
     if let dispatch { ExpeditionArt.equip(view, dispatch) }
     return view
   }
   func updateUIView(_ view: FoundryView, context: Context) {
-    view.drawKit(slots, phase: progress, yaw: yaw)
+    if let motion {
+      view.play(
+        slots, from: motion.start, offset: 0, duration: motion.duration, angle: yaw, hold: nil,
+        move: motion)
+    } else {
+      view.endTicks()
+      view.drawKit(slots, phase: progress, yaw: yaw)
+    }
   }
+  static func dismantleUIView(_ view: FoundryView, coordinator: ()) { view.endTicks() }
 }
 
 @MainActor final class FoundryView: SCNView {
@@ -29,7 +38,9 @@ struct BuilderView: UIViewRepresentable {
   private var lastViewport = CGSize.zero
   override func layoutSubviews() {
     super.layoutSubviews()
-    guard hideVacancies, bounds.size != lastViewport, let pose = previousFrame else { return }
+    guard show || hideVacancies, bounds.size != lastViewport, let pose = previousFrame else {
+      return
+    }
     lastViewport = bounds.size
     previousFrame = nil
     drawKit(previous, phase: pose.0, yaw: pose.1)
@@ -100,7 +111,7 @@ struct BuilderView: UIViewRepresentable {
   }
   @objc private func refresh(_ tick: CADisplayLink) {
     guard let (_, offset, duration) = playback else { return }
-    let elapsed = max(0, tick.targetTimestamp - timestamp)
+    let elapsed = max(0, tick.timestamp - timestamp)
     let t = move?.position(elapsed) ?? min(1, offset + elapsed / duration)
     drawKit(previous, phase: t, yaw: heading)
     if let move { if elapsed >= move.duration { endTicks() } } else if t >= 1 { endTicks() }
@@ -249,8 +260,12 @@ struct BuilderView: UIViewRepresentable {
         span = 260
       }
     case 1:
-      if show { turn = yaw }
-      let dy = 77 * (a.ramp(0.13, 0.4) - a.ramp(0.67, 0.92))
+      if show {
+        turn = yaw
+        cameraX = -22
+        span = max(327, 548 * Double(bounds.height / max(1, bounds.width)))
+      }
+      let dy = 77 * (a.ramp(0.13, 0.39) - a.ramp(0.68, 0.93))
       for cable in joints["Cable"] ?? [] {
         cable.scale.y = Float(1 - dy / 96)
         cable.position.y = 0
@@ -424,7 +439,7 @@ struct BuilderView: UIViewRepresentable {
       // Rotate the camera about the action, not the vehicle relative to its load.
       turn -= yaw
     }
-    if hideVacancies {
+    if hideVacancies && !show {
       // Keep the assembly centre fixed while orbiting asymmetrical machines.
       let pivot = id == 0 ? 63.0 : id == 1 ? 38.0 : id == 3 ? 33.0 : 0.0
       cameraX = pivot

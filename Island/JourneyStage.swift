@@ -33,7 +33,10 @@ private struct MachineSite: View {
   let machine: DispatchModel
   @State private var step = 0
   @State private var phase = 0.0
-  @State private var busy = false
+  @Environment(\.scenePhase) private var activity
+  @State private var motion: WorkshopMove?
+  @State private var touching = false
+  private var busy: Bool { motion != nil }
   @State private var yaw = 0.0
   @GestureState private var turn: CGFloat = 0
   var body: some View {
@@ -45,7 +48,7 @@ private struct MachineSite: View {
         VStack(spacing: 6 * s) {
           BuilderView(
             id: machine.kit, slots: machine.slots, progress: phase, yaw: yaw + Double(turn) / 300,
-            stage: true, dispatch: machine
+            stage: true, dispatch: machine, motion: motion
           )
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .background(
@@ -64,28 +67,43 @@ private struct MachineSite: View {
                 play.ride = nil
               } label: {
                 Image(systemName: "wrench.fill").frame(width: 46, height: 44).toy()
-              }.accessibilityLabel("回维修站")
+              }.accessibilityLabel("回维修站").disabled(busy)
               Text(names[step]).lineLimit(1)
-              Slider(
-                value: Binding(
-                  get: { phase },
-                  set: { x in
-                    phase = x
-                    if x >= marks[step] - 0.0001 { finish() }
-                  }), in: (step == 0 ? 0 : marks[step - 1])...marks[step]
-              )
-              .tint(Color.meadow).accessibilityLabel("操作杆")
+              TimelineView(.animation(minimumInterval: 1.0 / 30, paused: motion == nil)) { frame in
+                Slider(
+                  value: Binding(
+                    get: {
+                      motion.map { $0.position(frame.date.timeIntervalSince($0.start)) } ?? phase
+                    },
+                    set: { x in
+                      guard step < marks.count, !busy else { return }
+                      phase = min(marks[step], max(step == 0 ? 0 : marks[step - 1], x))
+                    }), in: (step == 0 ? 0 : marks[step - 1])...marks[step],
+                  onEditingChanged: { editing in
+                    touching = editing
+                    if !editing && !busy && step < marks.count && phase >= marks[step] - 0.001 {
+                      finish()
+                    }
+                  }
+                ).id(step).tint(Color.meadow).accessibilityLabel("操作杆").disabled(busy)
+              }
+              Button {
+                if busy { freeze() } else { start() }
+              } label: {
+                Image(systemName: busy ? "pause.fill" : "play.fill").frame(width: 46, height: 44)
+                  .toy(true)
+              }.accessibilityLabel(busy ? "暂停动作" : "播放这一步")
             }.padding(.horizontal, 9).frame(minHeight: 48).background(
               .white.opacity(0.82), in: Capsule()
-            ).disabled(busy)
+            )
           }
         }
         VStack(spacing: 9 * s) {
           Text("操作台  \(min(4,step+1))/4")
-          ForEach([1, 3, 0, 2], id: \.self) { i in
+          ForEach(0..<4, id: \.self) { i in
             Button {
               if i == step {
-                busy = true
+                start()
               } else {
                 play.tell("先" + names[min(3, step)], sound: "wood")
               }
@@ -97,34 +115,43 @@ private struct MachineSite: View {
                   : ["arrow.right", "arrow.up", "arrow.right.circle", "arrow.down"][i]
               )
               .frame(width: 163 * s, height: max(44, 49 * s)).toy(!play.advanced && i == step)
-            }.disabled(i < step || busy).opacity(i < step ? 0.55 : 1).accessibilityLabel(names[i])
+            }.disabled(i < step || busy || touching).opacity(i < step ? 0.55 : 1)
+              .accessibilityLabel(names[i])
           }
         }.padding(10 * s).background(
           .white.opacity(0.84), in: RoundedRectangle(cornerRadius: 23 * s))
       }.foregroundStyle(Color.ink).font(.system(size: 17 * s, weight: .heavy, design: .rounded))
-        .task(id: busy) {
-          guard busy, step < 4 else { return }
-          let end = marks[step]
-          let start = phase
-          let length = (end - start) * WorkshopAction.seconds[machine.kit]
-          IslandAudio.shared.play("gear")
-          let now = Date()
-          while !Task.isCancelled {
-            let fraction = reduced ? 1 : min(1, Date().timeIntervalSince(now) / max(0.01, length))
-            phase = start + (end - start) * fraction
-            if fraction >= 1 {
-              finish()
-              break
-            }
-            do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
-          }
+        .task(id: motion?.start) {
+          guard let active = motion else { return }
+          do {
+            try await Task.sleep(
+              for: .seconds(max(0, active.duration - Date().timeIntervalSince(active.start))))
+            guard !Task.isCancelled, motion == active else { return }
+            finish()
+          } catch {}
         }
+        .onChange(of: activity) { _, value in if value != .active { freeze() } }
     }
+  }
+  private func start() {
+    guard !busy, !touching, step < 4 else { return }
+    IslandAudio.shared.play("gear")
+    if reduced {
+      finish()
+    } else {
+      motion = WorkshopMove(model: machine.kit, from: phase, index: step, now: Date())
+    }
+  }
+  private func freeze() {
+    guard let move = motion else { return }
+    phase = move.position(Date().timeIntervalSince(move.start))
+    motion = nil
   }
   private func finish() {
     guard step < 4 else { return }
+    phase = WorkshopAction.marks(machine.kit)[step]
+    motion = nil
     step += 1
-    busy = false
     IslandAudio.shared.play(step == 4 ? "win" : "chime")
     if step == 4 { play.complete() }
   }

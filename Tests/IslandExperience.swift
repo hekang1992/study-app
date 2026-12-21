@@ -941,3 +941,90 @@ extension IslandExperience {
     capture("townSaved")
   }
 }
+
+extension IslandExperience {
+  func test43PartAndReplay() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    press("快捷入口")
+    press("我的家园")
+    press("工程机械")
+    press("起重机")
+    press("恢复原样")
+    press("已装模块")
+    press("选中吊臂")
+    press("拆下")
+    press("自由搭")
+    press("添加吊臂")
+    capture("ghostBoom")
+    let mark = app.descendants(matching: .any)["guideTarget"]
+    XCTAssertTrue(mark.waitForExistence(timeout: 4))
+    // Tap the middle of the highlighted boom, away from its pivot.
+    let d = app.frame.height * 0.11
+    let screen = app.frame
+    app.coordinate(
+      withNormalizedOffset: CGVector(
+        dx: (mark.frame.midX - screen.minX + d * 0.8) / screen.width,
+        dy: (mark.frame.midY - screen.minY - d) / screen.height)
+    ).tap()
+    capture("afterTap")
+    press("已装模块")
+    check("选中吊臂")
+    press("返回零件库")
+    press("原型试车")
+    press("启动")
+    press("暂停试运行")
+    let slider = app.sliders["动作进度"]
+    slider.adjust(toNormalizedSliderPosition: 0.68)
+    check("继续试运行")
+    press("继续试运行")
+    check("暂停试运行")
+    press("手动操作")
+    press("升起吊钩")
+    press("自动试运行")
+    press("重新试运行")
+    check("暂停试运行")
+  }
+  func test44StoryLever() {
+    press("故事")
+    press("雨后修桥")
+    press("出发")
+    let lever = app.sliders["操作杆"]
+    XCTAssertTrue(lever.waitForExistence(timeout: 3))
+    lever.adjust(toNormalizedSliderPosition: 0.52)
+    capture("partial")
+    press("伸出大臂")
+    XCTAssertTrue(item("挖起沙土").wait(for: \.isEnabled, toEqual: true, timeout: 6))
+    press("挖起沙土")
+    press("暂停动作")
+    capture("halted")
+    press("挖起沙土")
+    XCTAssertTrue(item("抬高转运").wait(for: \.isEnabled, toEqual: true, timeout: 6))
+  }
+}
+
+extension IslandExperience {
+  func test45IslandAndStreet() {
+    check("交通小镇")
+    let house = item("我的家园")
+    let before = house.frame.midX
+    let start = house.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 85, dy: 0)))
+    XCTAssertFalse(item("返回小岛").exists)
+    XCTAssertGreaterThan(house.frame.midX - before, 30)
+    press("地图回正")
+    XCTAssertEqual(house.frame.midX, before, accuracy: 2)
+    press("交通小镇")
+    press("全图")
+    let a = item("第2行，第2列").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    let b = item("第2行，第7列").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    a.press(forDuration: 0.1, thenDragTo: b, withVelocity: .fast, thenHoldForDuration: 0.05)
+    check("第2行，第7列，已有轨道")
+    capture("streetSwipe")
+    press("撤回一段轨道")
+    check("第2行，第7列，可铺轨")
+    press("放大地图")
+    press("第2行，第7列")
+    press("第3行，第7列")
+    check("第3行，第7列，已有轨道")
+  }
+}

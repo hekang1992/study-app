@@ -65,7 +65,9 @@ struct ModuleStudio: View {
     guard stageFrame.contains(point) else { return false }
     guard let pin = projection.point else { return false }
     let distance = hypot(point.x - stageFrame.minX - pin.x, point.y - stageFrame.minY - pin.y)
-    return distance <= max(62, min(115, stageFrame.height * 0.36))
+    if distance <= max(49, min(94, stageFrame.height * 0.30)) { return true }
+    return projection.canvas?.touchesHint(
+      CGPoint(x: point.x - stageFrame.minX, y: point.y - stageFrame.minY)) == true
   }
   private var parts: [ModulePart] {
     var items = draft.trayParts(library: library)
@@ -233,9 +235,12 @@ struct ModuleStudio: View {
                   }
                 }
                 ModuleStage(
-                  blueprint: showingGuide && preview == nil ? library : nil,
+                  blueprint: showingGuide ? library : nil,
                   target: goal?.id, suggestion: preview?.action == .blocked ? nil : preview?.block,
                   projection: projection,
+                  install: {
+                    if let goal { if preview != nil { confirmPreview() } else { insert(goal) } }
+                  },
                   draft: preview?.scene ?? alignment ?? draft,
                   selected: preview == nil ? selection : nil, display: display,
                   pick: {

@@ -17,22 +17,18 @@ struct RailTown: View, Animatable {
     set { progress = newValue }
   }
   let zoom: CGFloat
-  let focus: Int
+  let cameraOffset: CGPoint
   let unit: CGFloat
   var body: some View {
     GeometryReader { geo in
       let u = unit * zoom
-      let pos =
-        driving
-        ? board.pose(at: progress).point
-        : CGPoint(x: Double(focus % board.columns) + 0.5, y: Double(focus / board.columns) + 0.5)
+      let pos = board.pose(at: progress).point
       let p = layout.project(
         x: pos.x - Double(board.columns) / 2, z: (pos.y - Double(board.rows) / 2) * layout.depth)
-      let delta = layout.pan(p, unit: u, viewport: geo.size)
+      let delta = driving ? layout.pan(p, unit: u, viewport: geo.size) : cameraOffset
       TownSurface(state: self)
         .frame(width: u * layout.across, height: u * layout.span)
         .position(x: geo.size.width / 2 - delta.x, y: geo.size.height / 2 - delta.y)
-        .animation(reduced || driving ? nil : .easeOut(duration: 0.19), value: focus)
     }.clipped()
   }
 }
@@ -269,8 +265,10 @@ private struct TownSurface: UIViewRepresentable {
     box(shop, "12686d", 0, 0.28, 0.41, 0.81, 0.5, 0.055)
     box(shop, "f48535", 0, 0.23, 0.45, 0.26, 0.46, 0.051)
     for i in -3...3 {
-      box(shop, i.isMultiple(of: 2) ? "ed5039" : "fff9ef", Double(i) * 0.16, 0.68,
-          0.42, 0.162, 0.15, 0.27).eulerAngles.x = 0.37
+      box(
+        shop, i.isMultiple(of: 2) ? "ed5039" : "fff9ef", Double(i) * 0.16, 0.68,
+        0.42, 0.162, 0.15, 0.27
+      ).eulerAngles.x = 0.37
     }
     let sign = Models.make("tomato")
     sign.simdScale = SIMD3(repeating: 0.40)

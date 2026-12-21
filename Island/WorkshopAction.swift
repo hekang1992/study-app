@@ -104,7 +104,7 @@ struct WorkshopAction {
   var travel: Double {
     switch id {
     case 0: return -221 + 36 * ramp(0, 0.15) + 94 * ramp(0.48, 0.69) - 94 * ramp(0.845, 1)
-    case 1: return -136 + 137 * ramp(0.37, 0.69)
+    case 1: return -154 + 18 * ramp(0, 0.11) + 137 * ramp(0.40, 0.66)
     case 2: return 139 - 104 * ramp(0, 0.27)
     case 3: return -177 + 246 * ramp(0.05, 0.86)
     case 4: return 82 + 42 * ramp(0.76, 1)

@@ -2,6 +2,13 @@ import Foundation
 
 @main enum Checks {
   static func main() throws {
+    let arrival = WorkshopAction(1, 0, WorkshopAction.marks(1)[0])
+    precondition(arrival.travel - WorkshopAction(1, 0, 0).travel >= 12, "Arrival must visibly move")
+    let raised = WorkshopAction(1, 0, WorkshopAction.marks(1)[1])
+    let transferred = WorkshopAction(1, 0, WorkshopAction.marks(1)[2])
+    precondition(abs(raised.travel - arrival.travel) < 0.001, "No translation before lifting")
+    precondition(
+      abs(transferred.travel + 179 - 180) < 0.001, "Align load with landing pad before lowering")
     for frame in 0...600 {
       let a = WorkshopAction(5, 0, Double(frame) / 600)
       let rear = a.lift - 97 * sin(a.noseUp) + 11 * cos(a.noseUp) - 11

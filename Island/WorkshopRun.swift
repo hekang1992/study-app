@@ -10,6 +10,8 @@ struct WorkshopRun: View {
   var paint = 0
   @Environment(Play.self) private var play
   @Environment(\.accessibilityReduceMotion) private var reduced
+  @Environment(\.scenePhase) private var activity
+  @State private var resumeAfterScrub = false
   @State private var held: Double?
   @State private var move: WorkshopMove?
   @State private var handsOn = false
@@ -21,7 +23,7 @@ struct WorkshopRun: View {
   private func time(_ date: Date) -> Double {
     if let move { return move.position(date.timeIntervalSince(move.start)) }
     if let held { return held }
-    if reduced && resumed == nil { return 0.58 }
+    if reduced && resumed == nil { return 0 }
     return max(0, min(1, offset + date.timeIntervalSince(resumed ?? started) / duration))
   }
   var body: some View {
@@ -30,7 +32,7 @@ struct WorkshopRun: View {
       let night = [7, 19].contains(model.id)
       TimelineView(
         .animation(
-          minimumInterval: 1.0 / 24,
+          minimumInterval: 1.0 / 30,
           paused: move == nil && (held != nil || (reduced && resumed == nil)))
       ) { clock in
         let t = time(clock.date)
@@ -135,7 +137,7 @@ struct WorkshopRun: View {
                     resumed = Date()
                     held = nil
                   } else {
-                    held = t
+                    held = time(Date())
                   }
                 } label: {
                   Image(
@@ -150,7 +152,18 @@ struct WorkshopRun: View {
                     set: {
                       move = nil
                       held = $0
-                    }), in: 0...1
+                    }), in: 0...1,
+                  onEditingChanged: { editing in
+                    if editing {
+                      resumeAfterScrub = !paused
+                      held = time(Date())
+                    } else if resumeAfterScrub, let here = held, here < 1 {
+                      offset = here
+                      resumed = Date()
+                      held = nil
+                      resumeAfterScrub = false
+                    }
+                  }
                 ).tint(.orange)
                   .padding(.horizontal, 16 * s).frame(height: 44 * s).background(
                     Color.biscuit, in: Capsule()
@@ -171,6 +184,13 @@ struct WorkshopRun: View {
         }.font(.system(size: 17 * s, weight: .heavy, design: .rounded)).clipShape(
           RoundedRectangle(cornerRadius: 27 * s)
         )
+        .onChange(of: activity) { _, value in
+          if value != .active {
+            held = time(Date())
+            move = nil
+            resumeAfterScrub = false
+          }
+        }
         .onChange(of: move.map { clock.date.timeIntervalSince($0.start) >= $0.duration } ?? false) {
           _, ended in
           if ended { move = nil }
