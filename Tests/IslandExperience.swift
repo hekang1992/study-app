@@ -1,0 +1,815 @@
+import XCTest
+
+final class IslandExperience: XCTestCase {
+  let app = XCUIApplication()
+  override func setUp() {
+    continueAfterFailure = false
+    app.launchArguments = [
+      "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-muted", "YES", "-advanced", "NO",
+    ]
+    app.launch()
+  }
+  func item(_ value: String) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", value)).firstMatch
+  }
+  func check(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertTrue(
+      item(label).waitForExistence(timeout: 9), "Expected \(label)", file: file, line: line)
+  }
+  func press(_ label: String) {
+    let button = item(label)
+    if !button.exists { XCTAssertTrue(button.waitForExistence(timeout: 4), label) }
+    button.tap()
+  }
+  func capture(_ name: String) {
+    RunLoop.current.run(until: Date().addingTimeInterval(0.65))
+    let photo = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    photo.name = name
+    photo.lifetime = .keepAlways
+    add(photo)
+  }
+  func test02Rail() {
+    capture("island")
+    press("交通小镇")
+    check("换成火车")
+    capture("rail")
+    press("换成火车")
+    check("换成校车")
+    press("换成校车")
+    check("换成火车")
+    press("切换俯视")
+    press("第2行，第2列")
+    press("撤回一段轨道")
+    check("第2行，第2列，可铺轨")
+    press("切换立体")
+    check("全图")
+    capture("zoom")
+    press("第2行，第2列")
+    check("第2行，第2列，已有轨道")
+    press("撤回一段轨道")
+    press("全图")
+    check("放大地图")
+    press("放大地图")
+    for n in [13, 14, 15, 16, 17, 18, 30, 31, 32, 33, 34, 35] { press("第\(n/12+1)行，第\(n%12+1)列") }
+    capture("curves")
+    press("发车")
+    capture("ride")
+    capture("boarding")
+    capture("coach")
+    check("下一关")
+    capture("arrive")
+    press("下一关")
+    check("第2关，选择")
+    capture("second")
+    press("第2关，选择")
+    press("第1关")
+  }
+  func test07ReadableTown() {
+    press("交通小镇")
+    press("第1关，选择")
+    press("第7关")
+    check("第7关，选择")
+    check("全图")
+    capture("near7")
+    press("第4行，第12列")
+    check("第4行，第12列，已有轨道")
+    press("撤回一段轨道")
+    press("全图")
+    check("放大地图")
+    capture("all7")
+    press("放大地图")
+    press("第7关，选择")
+    press("第1关")
+  }
+  func test14LongTrain() {
+    press("交通小镇")
+    press("第1关，选择")
+    press("31–40")
+    press("第31关")
+    check("第31关，选择")
+    for n in [35, 34, 46, 58, 57, 56, 55, 43, 31, 30, 29, 17, 16, 4, 3, 2, 1, 13, 12, 24] {
+      press("第\(n/12+1)行，第\(n%12+1)列")
+    }
+    capture("threeRoute")
+    press("换成火车")
+    check("换成校车")
+    capture("steamRoute")
+    press("发车")
+    XCTAssertTrue(item("下一关").waitForExistence(timeout: 20))
+    capture("three")
+    press("再玩一次")
+    check("发车")
+  }
+  func test03Canal() {
+    press("阳光农场")
+    capture("canal")
+    for n in [2, 4, 14, 8, 8, 8] { press("第\(n/6+1)行，第\(n%6+1)列") }
+    check("下一关")
+  }
+  func test04Forest() throws {
+    press("森林学校")
+    capture("scale")
+    press("胡萝卜，重1")
+    capture("mass")
+    press("胡萝卜，重1")
+    check("下一题")
+    press("下一题")
+    press("自由实验")
+    check("回到挑战")
+  }
+  func test05Dive() throws {
+    press("海底世界")
+    capture("dive")
+    for label in ["第1行第1列", "第3行第3列", "第2行第5列"] { press(label) }
+    XCTAssertFalse(item("出发").isEnabled)
+    press("向右")
+    press("向右")
+    capture("blocked")
+    press("撤销上一步")
+    XCTAssertFalse(item("出发").isEnabled)
+    for d in ["向下", "向右", "向右", "向右", "向右", "向上"] { press(d) }
+    capture("trail")
+    press("出发")
+    check("下一关")
+    capture("rescue")
+    press("重新规划航线")
+    check("出发")
+  }
+  func test06Kitchen() throws {
+    press("美味厨房")
+    capture("order")
+    press("拿蘑菇")
+    XCTAssertFalse(item("下一份").exists)
+    press("拿番茄")
+    capture("slice")
+    for step in ["切番茄", "拿玉米", "剥玉米", "搅一搅"] { press(step) }
+    capture("wok")
+    press("颠一颠锅")
+    check("上餐")
+    press("上餐")
+    check("下一份")
+    capture("meal")
+    press("自由配菜")
+    press("拿蘑菇")
+    press("拿胡萝卜")
+    capture("custom")
+    press("开始做")
+    press("拿蘑菇")
+    check("洗蘑菇")
+    press("下一份")
+    check("第2关，选择")
+  }
+  func test10Workshop() throws {
+    press("我的家园")
+    press("挑战第1关")
+    capture("bench")
+    for i in [2, 3, 5, 7] { press("零件\(i)，") }
+    let start = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.55))
+    start.press(
+      forDuration: 0.12, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.62, dy: 0.38))
+    )
+    XCTAssertFalse(item("下一关").exists)
+    capture("assembled")
+    press("启动")
+    check("下一关")
+    capture("moving")
+    RunLoop.current.run(until: Date().addingTimeInterval(3.5))
+    capture("scoop")
+    RunLoop.current.run(until: Date().addingTimeInterval(2.2))
+    capture("dump")
+    press("手动操作")
+    press("挖起沙土")
+    capture("manual")
+    press("自动试运行")
+    press("下一关")
+    check("第2关，选择")
+    check("零件1，")
+  }
+  func test11PickAndResume() {
+    press("交通小镇")
+    press("第1关，选择")
+    press("51–60")
+    press("第60关")
+    check("第60关，选择")
+    capture("rail60")
+    app.terminate()
+    app.launch()
+    press("交通小镇")
+    check("第60关，选择")
+    press("第60关，选择")
+    press("1–10")
+    press("第1关")
+    check("第1关，选择")
+  }
+  func test12Patterns() {
+    press("找规律")
+    capture("beads")
+    press("黄色圆形")
+    XCTAssertFalse(item("下一关").exists)
+    press("红色圆形")
+    check("下一关")
+    press("下一关")
+    press("蓝色三角形")
+    check("下一关")
+  }
+}
+
+extension IslandExperience {
+  func test16Flight() throws {
+    press("我的家园")
+    press("海空交通")
+    capture("fleet")
+    press("螺旋桨飞机")
+    press("原型试车")
+    press("清空零件")
+    for n in [2, 3, 6, 7] { press("零件\(n)，") }
+    capture("planeBuild")
+    press("启动")
+    check("停止")
+    capture("runway")
+    RunLoop.current.run(until: Date().addingTimeInterval(4.7))
+    capture("skies")
+    press("暂停试运行")
+    check("继续试运行")
+    press("重新试运行")
+    check("暂停试运行")
+    press("停止")
+    check("启动")
+  }
+  func test17LastStages() {
+    for (idx, place) in ["交通小镇", "阳光农场", "森林学校", "美味厨房", "我的家园", "海底世界"]
+      .enumerated()
+    {
+      check(place)
+      press(place)
+      if place == "我的家园" { press("挑战第") }
+      let level = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "关，选择关卡"))
+        .firstMatch
+      XCTAssertTrue(level.waitForExistence(timeout: 5))
+      level.tap()
+      press("91–100")
+      if idx == 0 { capture("picker") }
+      press("第100关")
+      check("第100关，选择")
+      capture("stage100_\(idx)")
+      if place == "我的家园" {
+        for n in [2, 3, 6, 8] { press("零件\(n)，") }
+        press("启动")
+        check("选关")
+        capture("finalBuild")
+        press("停止")
+      }
+      press("返回小岛")
+    }
+  }
+}
+extension IslandExperience {
+  func test15Classic() throws {
+    press("我的家园")
+    press("经典小车")
+    press("原型试车")
+    for label in ["装上马达", "装上齿轮", "装上小轮", "装上大轮"] { press(label) }
+    capture("classic")
+    press("启动")
+    check("停车")
+    capture("classicRun")
+  }
+}
+
+extension IslandExperience {
+  func test18Bonds() {
+    for name in ["交通小镇", "阳光农场", "数的分解", "找规律"] { check(name) }
+    for name in ["森林学校", "美味厨房", "我的家园", "海底世界"] {
+      check(name)
+    }
+    capture("islands")
+    press("数的分解")
+    check("帮我数数")
+    capture("two")
+    press("填入3")
+    check("藏起编号")
+    press("填入2")
+    press("填入1")
+    press("填入1")
+    check("下一关")
+    capture("solved")
+    press("下一关")
+    check("第2关，选择")
+    press("分解小屋")
+    press("选择总数")
+    capture("chooseNumber")
+    XCTAssertFalse(item("总数11").exists)
+    press("总数10")
+    capture("afterNumber")
+    check("10分成1和9")
+    XCTAssertFalse(item("下一个数").isEnabled)
+    capture("chart")
+    press("练一练")
+    capture("count10")
+    press("填入10")
+    press("填入1")
+    press("填入9")
+    check("回到闯关")
+    capture("free")
+    press("回到闯关")
+    check("第2关，选择")
+    press("第2关，选择")
+    press("91–100")
+    press("第100关")
+    check("第100关，选择")
+    capture("last")
+    press("分解小屋")
+    press("选择总数")
+    press("总数5")
+    press("5分成3和2")
+    capture("five")
+    press("练一练")
+    capture("practice")
+    press("右边，2个")
+    press("填入2")
+    press("填入5")
+    press("填入3")
+    check("回到闯关")
+    press("回到闯关")
+    check("第100关，选择")
+    press("第100关，选择")
+    press("1–10")
+    check("第1关，已过关")
+    XCTAssertFalse(item("第2关，已过关").exists)
+    XCTAssertFalse(item("第8关，已过关").exists)
+  }
+}
+
+extension IslandExperience {
+  func test20Map() {
+    let modules = ["交通小镇", "阳光农场", "数的分解", "找规律", "森林学校", "我的家园", "美味厨房", "海底世界"]
+    for title in modules { check(title) }
+    XCTAssertEqual(app.buttons.count, modules.count + 2)
+    capture("eight")
+    for title in modules {
+      press(title)
+      check("返回小岛")
+      press("返回小岛")
+      check(title)
+    }
+  }
+}
+
+extension IslandExperience {
+  func test21FreeBench() {
+    press("我的家园")
+    capture("library")
+    press("工程机械")
+    press("挖掘机")
+    press("原型试车")
+    check("启动")
+    capture("whole")
+    press("零件1，")
+    check("补齐零件")
+    press("零件2，")
+    press("换色")
+    check("启动")
+    capture("painted")
+    press("清空零件")
+    check("装回零件")
+    capture("apart")
+    press("作品库")
+    press("挖掘机")
+    press("原型试车")
+    check("装回零件")
+    press("装回零件")
+    check("零件2，后越野轮，拆下")
+    check("启动")
+    press("随机混搭")
+    press("撤销")
+    press("启动")
+    check("停止")
+    capture("drive")
+    press("停止")
+    press("作品库")
+    press("挖掘机")
+    press("原型试车")
+    check("启动")
+  }
+  func test22Captain() {
+    press("海底世界")
+    check("声呐提示")
+    capture("sea")
+    press("声呐提示")
+    for d in ["向上", "向下", "向下", "向右", "向右"] { press(d) }
+    press("出发")
+    check("第3行第3列，潜艇")
+    capture("fish")
+    for d in ["向右", "向右", "向上"] { press(d) }
+    press("继续航行")
+    check("下一关")
+    capture("port")
+    XCTAssertTrue(app.staticTexts["珍珠已收藏"].waitForExistence(timeout: 5))
+    press("第1关，选择")
+    check("第1关，已过关，有珍珠")
+    capture("album")
+    press("关闭选关")
+    press("下一关")
+    check("第2关，选择")
+    press("第2关，选择")
+    press("91–100")
+    press("第100关")
+    check("声呐提示")
+    capture("deep")
+  }
+}
+
+extension IslandExperience {
+  func test23DirectTouch() {
+    press("我的家园")
+    press("工程机械")
+    press("挖掘机")
+    press("原型试车")
+    check("启动")
+    capture("beforeTap")
+    // The back wheel is visible on the left of the 3D preview in landscape.
+    let wheel = app.coordinate(withNormalizedOffset: CGVector(dx: 0.18, dy: 0.676))
+    wheel.tap()
+    check("补齐零件")
+    capture("removed")
+    item("零件2，").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+      forDuration: 0.16, thenDragTo: wheel)
+    check("启动")
+    capture("fitted")
+  }
+}
+
+extension IslandExperience {
+  func test24Studio() {
+    press("我的家园")
+    capture("newLibrary")
+    press("工程机械")
+    press("挖掘机")
+    check("全部拆下")
+    capture("studio")
+    press("已装模块")
+    press("选中大臂")
+    press("拆下")
+    capture("arm")
+    press("全部拆下")
+    capture("blank")
+    press("撤销")
+    press("恢复原样")
+    press("更换零件库")
+    capture("sources")
+    press("取用螺旋桨飞机")
+    press("添加机身")
+    press("安装机身")
+    press("旋转模块")
+    press("缩小模块")
+    capture("hybrid")
+    press("展示")
+    check("继续搭")
+    capture("exhibit")
+    press("继续搭")
+    press("作品库")
+    press("空白搭建")
+    press("添加大臂")
+    press("安装大臂")
+    press("复制模块")
+    press("已装模块")
+    check("选中大臂")
+  }
+}
+
+extension IslandExperience {
+  func test25RemoveLastPartReturnsToLibrary() {
+    press("我的家园")
+    press("空白搭建")
+    press("全部拆下")
+    press("添加大臂")
+    press("安装大臂")
+    press("已装模块")
+    press("选中大臂")
+    press("拆下")
+    capture("emptyTray")
+    check("添加大臂")
+    press("添加小臂")
+    press("安装小臂")
+    press("已装模块")
+    check("选中小臂")
+  }
+
+  func test26ReplayCompletedStage() {
+    press("森林学校")
+    let chooser = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "关，选择关卡"))
+      .firstMatch
+    XCTAssertTrue(chooser.waitForExistence(timeout: 5))
+    if !chooser.label.hasPrefix("第1关，") {
+      chooser.tap()
+      press("1–10")
+      press("第1关")
+    }
+    check("第1关，选择")
+    press("胡萝卜，重1")
+    press("胡萝卜，重1")
+    check("下一题")
+    press("第1关，选择")
+    press("第1关，已过关")
+    capture("replay")
+    check("提示")
+    XCTAssertFalse(item("下一题").exists)
+    press("第1关，选择")
+    check("第1关，已过关")
+  }
+
+  func test27DuplicateAdjustedPart() {
+    press("我的家园")
+    press("空白搭建")
+    press("全部拆下")
+    press("添加大臂")
+    press("安装大臂")
+    press("旋转模块")
+    press("放大模块")
+    press("复制模块")
+    press("作品库")
+    press("空白搭建")
+    capture("copies")
+    press("已装模块")
+    let arms = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "选中大臂"))
+    XCTAssertEqual(arms.count, 2)
+  }
+}
+
+extension IslandExperience {
+  func test28Reference() {
+    press("我的家园")
+    press("空白搭建")
+    press("全部拆下")
+    let sample = app.descendants(matching: .any)["sampleModel"]
+    XCTAssertTrue(sample.waitForExistence(timeout: 5), "Missing example")
+    capture("guideFront")
+    let start = sample.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.58))
+    let end = sample.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4))
+    start.press(forDuration: 0.12, thenDragTo: end)
+    capture("guideTurn")
+    XCTAssertFalse(item("展示").isEnabled)
+    press("放大示例")
+    capture("guideLarge")
+    press("收起示例")
+    press("添加大臂")
+    press("安装大臂")
+    press("更换零件库")
+    press("取用螺旋桨飞机")
+    check("添加机身")
+    XCTAssertEqual(sample.label, "螺旋桨飞机示例")
+    capture("guidePlane")
+    press("已装模块")
+    check("选中大臂")
+    press("选中大臂")
+    press("拆下")
+    check("添加机身")
+  }
+}
+
+extension IslandExperience {
+  func test29BuildHints() {
+    press("我的家园")
+    press("空白搭建")
+    press("全部拆下")
+    check("第1步，底盘")
+    let tray = item("添加底盘")
+    XCTAssertTrue(tray.isHittable)
+    let mark = app.descendants(matching: .any)["guideTarget"]
+    XCTAssertTrue(mark.waitForExistence(timeout: 3))
+    capture("firstStep")
+    tray.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.6)).press(
+      forDuration: 0.18,
+      thenDragTo: mark.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+    check("第2步，驾驶室")
+    capture("cabStep")
+    press("添加驾驶室")
+    press("安装驾驶室")
+    check("第3步，车顶")
+    capture("roofStep")
+    press("撤销")
+    check("第2步，驾驶室")
+    press("自由搭")
+    XCTAssertFalse(mark.exists)
+    press("跟着搭")
+    check("第2步，驾驶室")
+    press("全部拆下")
+    press("更换零件库")
+    press("取用螺旋桨飞机")
+    check("第1步，机身")
+    capture("airStep")
+  }
+}
+
+extension IslandExperience {
+  private func dragToPin(_ part: String, dx: CGFloat = 0) {
+    let card = item("添加" + part)
+    let mark = app.descendants(matching: .any)["guideTarget"]
+    XCTAssertTrue(mark.waitForExistence(timeout: 3))
+    XCTAssertTrue(card.isHittable)
+    let center = CGVector(dx: 0.5, dy: 0.5)
+    card.coordinate(withNormalizedOffset: center).press(
+      forDuration: 0.13,
+      thenDragTo: mark.coordinate(withNormalizedOffset: center).withOffset(CGVector(dx: dx, dy: 0)),
+      withVelocity: XCUIGestureVelocity(rawValue: 450), thenHoldForDuration: 0.12)
+  }
+  func test30CraneGuide() {
+    press("我的家园")
+    press("空白搭建")
+    press("全部拆下")
+    press("更换零件库")
+    press("取用起重机")
+    check("第1步，底盘")
+    capture("craneStart")
+    dragToPin("底盘")
+    check("第2步，驾驶室")
+    capture("craneCab")
+    dragToPin("驾驶室", dx: 18)
+    check("第3步，车顶")
+    capture("craneRoof")
+    dragToPin("车顶")
+    for (n, name) in ["后轮外侧", "前轮外侧", "后轮内侧", "前轮内侧", "后保险杠", "前保险杠", "吊臂", "木箱", "警示灯"]
+      .enumerated()
+    {
+      check("第\(n + 4)步，" + name)
+      dragToPin(name)
+    }
+    check("起重机搭好了")
+    capture("craneDone")
+    press("作品库")
+    press("空白搭建")
+    check("起重机搭好了")
+  }
+  func test31CraneRepair() {
+    press("我的家园")
+    press("起重机")
+    press("恢复原样")
+    press("已装模块")
+    press("选中驾驶室")
+    press("拆下")
+    capture("cabRemoved")
+    check("第12步，驾驶室")
+    dragToPin("驾驶室", dx: -20)
+    check("起重机搭好了")
+    capture("cabRestored")
+    press("撤销")
+    check("第12步，驾驶室")
+    press("安装驾驶室")
+    press("作品库")
+    press("起重机")
+    check("起重机搭好了")
+  }
+}
+
+extension IslandExperience {
+  func test32CraneMisplacedSave() {
+    press("我的家园")
+    press("工程机械")
+    press("起重机")
+    press("恢复原样")
+    press("已装模块")
+    press("选中驾驶室")
+    press("旋转模块")
+    press("作品库")
+    press("起重机")
+    check("第12步，驾驶室")
+    capture("oldCab")
+    let mark = app.descendants(matching: .any)["guideTarget"]
+    let card = item("添加驾驶室")
+    card.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).press(
+      forDuration: 0.12,
+      thenDragTo: card.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)))
+    XCTAssertTrue(mark.exists)
+    check("第12步，驾驶室")
+    dragToPin("驾驶室")
+    check("起重机搭好了")
+    press("已装模块")
+    XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "选中驾驶室")).count, 1)
+    press("返回零件库")
+    press("全部拆下")
+    check("第1步，底盘")
+    dragToPin("底盘")
+    dragToPin("驾驶室")
+    check("第3步，车顶")
+    press("恢复原样")
+  }
+}
+
+extension IslandExperience {
+  func test34TrayPreview() {
+    press("我的家园")
+    press("工程机械")
+    press("起重机")
+    press("恢复原样")
+    press("全部拆下")
+    press("自由搭")
+    press("添加吊臂")
+    check("预览吊臂")
+    check("安装吊臂")
+    XCTAssertFalse(item("展示").isEnabled)
+    press("添加后保险杠")
+    check("安装后保险杠")
+    XCTAssertFalse(item("安装吊臂").exists)
+    press("取消预览")
+    XCTAssertFalse(item("展示").isEnabled)
+    press("恢复原样")
+    press("已装模块")
+    press("选中吊臂")
+    press("拆下")
+    press("自由搭")
+    press("添加吊臂")
+    capture("boomHint")
+    check("安装吊臂")
+    press("安装吊臂")
+    capture("boomSeated")
+    press("添加后越野轮外侧")
+    check("安装后越野轮外侧")
+    capture("swapHint")
+    press("安装后越野轮外侧")
+    press("已装模块")
+    check("选中后越野轮外侧")
+    XCTAssertFalse(item("选中后轮外侧").exists)
+    press("撤销")
+    press("已装模块")
+    check("选中后轮外侧")
+    press("返回零件库")
+    press("添加吊臂")
+    check("预览吊臂，已经装好")
+    press("取消预览")
+    press("撤销")
+    press("添加吊臂")
+    dragToPin("吊臂")
+    press("已装模块")
+    check("选中吊臂")
+  }
+}
+
+extension IslandExperience {
+  func test35OneHook() {
+    press("我的家园")
+    press("工程机械")
+    press("起重机")
+    press("恢复原样")
+    press("自由搭")
+    press("添加铁球")
+    check("安装铁球")
+    let pin = app.descendants(matching: .any)["guideTarget"]
+    let start = pin.frame
+    press("添加木箱")
+    XCTAssertEqual(start.midX, pin.frame.midX, accuracy: 2)
+    XCTAssertEqual(start.midY, pin.frame.midY, accuracy: 2)
+    press("添加铁球")
+    press("安装铁球")
+    press("添加铁球")
+    check("预览铁球，已经装好")
+    press("取消预览")
+    press("添加木箱")
+    let offset = CGVector(dx: 0.5, dy: 0.5)
+    item("添加木箱").coordinate(withNormalizedOffset: offset).press(
+      forDuration: 0.15,
+      thenDragTo: pin.coordinate(withNormalizedOffset: offset).withOffset(
+        CGVector(dx: -175, dy: 100)))
+    check("安装木箱")
+    press("取消预览")
+    press("作品库")
+    press("起重机")
+    press("已装模块")
+    check("选中铁球")
+    XCTAssertFalse(item("选中木箱").exists)
+    press("选中吊臂")
+    press("拆下")
+    press("添加木箱")
+    check("安装吊臂")
+    XCTAssertFalse(item("安装木箱").exists)
+    press("安装吊臂")
+    check("安装木箱")
+    press("安装木箱")
+    capture("hookBox")
+    press("已装模块")
+    check("选中木箱")
+    XCTAssertFalse(item("选中铁球").exists)
+    press("撤销")
+    press("已装模块")
+    XCTAssertFalse(item("选中木箱").exists)
+  }
+}
+
+extension IslandExperience {
+  func test36Current() {
+    press("海底世界")
+    let level = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "关，选择关卡")).firstMatch
+    XCTAssertTrue(level.waitForExistence(timeout: 5))
+    level.tap()
+    press("1–10")
+    press("第6关")
+    capture("flowStart")
+    for d in ["向下", "向下", "向右", "向右", "向右"] { press(d) }
+    check("第2行第4列，航线终点")
+    capture("flowPlan")
+    press("撤销上一步")
+    check("第3行第3列，航线终点")
+    for d in ["向上", "向右", "向右"] { press(d) }
+    press("出发")
+    check("下一关")
+  }
+}

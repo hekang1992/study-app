@@ -1,0 +1,15 @@
+work/
+.superpowers/
+.DS_Store
+xcuserdata/
+*.xcuserstate
+.build/
+outputs/
+
+# Local instructions, Python caches and private Blender studies
+/AGENTS.md
+__pycache__/
+*.py[cod]
+/Blender/11_Portrait_*
+/Blender/12_*
+*.blend1
