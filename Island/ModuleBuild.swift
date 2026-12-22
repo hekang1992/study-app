@@ -5,6 +5,8 @@ struct ModulePart: Codable, Identifiable {
   let title: String
   let original: Bool
   let origin, size: [Double]
+  let legacyOrigin: [Double]?
+  let priorOrigin: [Double]?
   var center: SIMD3<Double> { SIMD3(origin[0], origin[1], origin[2]) }
   var isLoad: Bool { kit == 1 && (title == "木箱" || title == "铁球") }
   var isBoom: Bool { kit == 1 && title == "吊臂" }
@@ -206,7 +208,17 @@ struct ModuleBuild: Codable, Equatable {
           && (0...3).contains($0.turns)
       })
     else { return Self(kit) }
-    return build
+    // Move only unchanged stock placements. Leave all free edits and the
+    // stored data untouched until a child next chooses to save an edit.
+    var restored = build
+    for i in restored.pieces.indices {
+      let piece = restored.pieces[i]
+      if piece.scale == 1 && piece.turns == 0 && [piece.part.legacyOrigin, piece.part.priorOrigin]
+        .compactMap({ $0 }).contains(where: { $0.count == 3 && piece.center == SIMD3($0[0], $0[1], $0[2]) }) {
+        restored.pieces[i].center = piece.part.center
+      }
+    }
+    return restored
   }
 }
 

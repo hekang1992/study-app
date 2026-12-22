@@ -12,6 +12,7 @@ for m in models:
  m.location=(0,0,0);m.rotation_euler=(0,0,0)
 bpy.context.view_layer.update()
 def group(n,o,x,y,z):
+ if 'assembly' in o:return o['assembly'],True
  p=o.parent;parents=[]
  while p!=models[n]:
   parents.append(p.name.split('.')[0]);p=p.parent
@@ -59,6 +60,9 @@ def classify(n,a,x,y,z):
  if n in [17,18]:return '转盘' if y<31 else '彩棚' if y>120 else '中心柱'
  return '底盘' if y<25 else '塔尖' if y>170 else '平台' if y>135 else '塔身'
 def vec(a):return [round(v,4) for v in (a.x,a.z,-a.y)]
+# Asset order is part of the saved-build format. Do not derive it from
+# Blender object creation order when a cab or a lamp is remodelled.
+existing=json.loads((out/'ModuleList.json').read_text())
 items=[];pieces=[]
 for n,m in enumerate(models):
  groups={}
@@ -67,14 +71,28 @@ for n,m in enumerate(models):
   x,y,z=vec(ob.matrix_world.translation)
   groups.setdefault(group(n,ob,x,y,z),[]).append(ob)
  meshes={};chunks={}
- for (label,on),objects in groups.items():
+ order=[(part['title'],part['original']) for part in existing if part['kit']==n]
+ assert set(order)==set(groups), (n,set(order)^set(groups))
+ for label,on in order:
+  objects=groups[label,on]
   tag='brick%d'%len(items)
   pts=[o.matrix_world@v.co for o in objects for v in o.data.vertices]
   lo=Vector([min(a[j] for a in pts) for j in range(3)])
   hi=Vector([max(a[j] for a in pts) for j in range(3)])
   center=(hi+lo)*.5
   dims=vec(hi-lo)
-  items.append(dict(id=len(items),kit=n,title=label,original=on,origin=vec(center),size=[abs(x)for x in dims]))
+  # Preserve old assembly anchors even when the shell becomes asymmetric.
+  previous=existing[len(items)]
+  anchor=previous['origin']
+  delta=[round(a-b,4) for a,b in zip(vec(center),anchor)]
+  bounds=[round(abs(x)+2*abs(d),4) for x,d in zip(dims,delta)]
+  items.append(dict(id=len(items),kit=n,title=label,original=on,origin=anchor,size=bounds))
+  if 'priorOrigin' in previous:items[-1]['priorOrigin']=previous['priorOrigin']
+  if 'legacyOrigin' in previous:items[-1]['legacyOrigin']=previous['legacyOrigin']
+  if max(map(abs,delta))>=8:
+   if 'legacyOrigin' in previous:items[-1]['priorOrigin']=anchor
+   items[-1].update(legacyOrigin=previous.get('legacyOrigin',anchor),origin=vec(center),size=[abs(x) for x in dims])
+   delta=[0,0,0]
   groupNode=bpy.data.objects.new(tag,None);scene.collection.objects.link(groupNode);pieces.append(groupNode)
   parts={}
   for ob in objects:
@@ -92,7 +110,7 @@ for n,m in enumerate(models):
   for color,(data,ix) in parts.items():
    key=hashlib.sha256(data+ix).hexdigest()[:16]
    meshes[key]=dict(vertices=base64.b64encode(data).decode(),faces=base64.b64encode(ix).decode())
-   part=node('Enamel '+color);part.update(mesh=key,color=color);chunk['children'].append(part)
+   part=node('Enamel '+color);part['p']=delta;part.update(mesh=key,color=color);chunk['children'].append(part)
  (out/f'Loose{n}.json').write_text(json.dumps(dict(meshes=meshes,models=chunks),separators=(',',':')))
 (out/'ModuleList.json').write_text(json.dumps(items,ensure_ascii=False,indent=1))
 print('EXPORTED',len(items),'detachable modules',flush=True)

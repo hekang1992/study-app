@@ -22,7 +22,7 @@ extension FoundryView {
   // Static scenery shares materials and is batched once. Keep joints, cargo and particles live.
   func optimizeStage() {
     for n in bits { n.castsShadow = false }
-    guard id <= 7 else { return }
+    // Keep animated scenery and stage effects outside the static batch.
     let scenery = SCNNode()
     var colors = [UIColor: SCNMaterial]()
     for node in world.childNodes
@@ -208,7 +208,8 @@ extension FoundryView {
       for i in 0..<17 {
         let x = Double(i) * 51 - 409
         let y = groundY
-        let z = Double(i % 2 == 0 ? -94 : 103)
+        let border = (16...18).contains(id) ? 172.0 : 104.0
+        let z = i.isMultiple(of: 2) ? -border : border
         if id == 8 || id == 14 {
           pebble(i % 2 == 0 ? "ff8667" : "f6bd62", x, y, z, 20, 25, 14)
           if id == 8 { pebble("ef706a", x + 10, y + 28, z, 6, 39, 7).eulerAngles.z = 0.34 }
@@ -223,7 +224,7 @@ extension FoundryView {
       }
     }
     if id == 10 {
-      for i in 0..<5 { extras.append(block("5c9899", Double(i) * 88 - 178, 3, 0, 77, 6, 107)) }
+      for i in 0..<5 { extras.append(block("5c9899", Double(i) * 88 - 178, -0.68, 0, 77, 2, 107)) }
     }
     if id == 11 { extras.append(pebble("ef4933", 140, 16, 0, 17, 17, 17)) }
     if id == 13 {
@@ -250,7 +251,7 @@ extension FoundryView {
       for (k, fish) in extras.enumerated() {
         let u = Double(k)
         fish.position = SCNVector3(
-          269 + 77 * cos(u * 7) + u * 21 - 319 * t, 28 + u * 20 + sin(11 * t + u) * 18, -66 - 9 * u)
+          269 + 77 * cos(u * 7) + u * 21 - 319 * t, 28 + u * 20 + sin(11 * t + u) * 18, -118 - 12 * u)
         fish.eulerAngles.y = Float.pi + Float(0.31 * cos(18 * t + u))
         fish.childNode(withName: "Tail pivot", recursively: true)?.eulerAngles.y = Float(
           0.6 * sin(28 * t + u))

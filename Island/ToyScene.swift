@@ -20,23 +20,37 @@ private struct MeshLibrary: Decodable {
 }
 
 @MainActor enum Models {
+  private static let shading = read("ModelShading", [String: Data].self)
   private static let library = read("ToyMeshes", MeshLibrary.self)
   private static let harbour = read("HarbourLine", MeshLibrary.self)
+  private static let landmarks = read("AtlasLandmarks", MeshLibrary.self)
   private static let solids = read("ToySolids", [String: [[Double]]].self)
-  private static var templates: [String: SCNGeometry] = [:]
+  private static let templates: NSCache<NSString, SCNGeometry> = {
+    let cache = NSCache<NSString, SCNGeometry>()
+    cache.totalCostLimit = 22 * 1024 * 1024
+    return cache
+  }()
   private static func read<T: Decodable>(_ name: String, _ type: T.Type) -> T {
-    // Both catalogs are built and validated with the app, never loaded from user input.
+    // All catalogs are built and validated with the app, never loaded from user input.
     guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
       let data = try? Data(contentsOf: url), let value = try? JSONDecoder().decode(type, from: data)
     else { preconditionFailure("Invalid bundled catalog " + name) }
     return value
   }
-  static func coat(_ color: UIColor) -> SCNMaterial {
+  static func coat(_ color: UIColor, pigment: String? = nil) -> SCNMaterial {
     let mat = SCNMaterial()
     mat.diffuse.contents = color
     mat.lightingModel = .blinn
-    mat.specular.contents = UIColor(white: 0.17, alpha: 1)
-    mat.shininess = 0.33
+    let finish: (CGFloat, CGFloat)
+    switch pigment {
+    case "172138", "213855", "263a50", "354960": finish = (0.07, 0.15)
+    case "adbfcb", "8ca1a4", "96afc4": finish = (0.42, 0.52)
+    case "69ccdd", "53b4d1", "256c97", "55c5de", "2e91d6": finish = (0.34, 0.63)
+    case "ac6336", "c97b39", "a85129", "db722a", "f39332": finish = (0.075, 0.18)
+    default: finish = (0.18, 0.34)
+    }
+    mat.specular.contents = UIColor(white: finish.0, alpha: 1)
+    mat.shininess = finish.1
     return mat
   }
   private static func unpack(
@@ -48,23 +62,44 @@ private struct MeshLibrary: Decodable {
     node.simdOrientation = simd_quatf(ix: item.q[0], iy: item.q[1], iz: item.q[2], r: item.q[3])
     node.simdScale = SIMD3(item.s[0], item.s[1], item.s[2])
     if let key = item.mesh, let raw = (local ?? (rail ? harbour : library)).meshes[key] {
-      if templates[key] == nil {
-        let sources = [SCNGeometrySource.Semantic.vertex, .normal].enumerated().map {
+      let template: SCNGeometry
+      if let cached = templates.object(forKey: key as NSString) {
+        template = cached
+      } else {
+        var sources = [SCNGeometrySource.Semantic.vertex, .normal].enumerated().map {
           index, semantic in
           SCNGeometrySource(
             data: raw.vertices, semantic: semantic, vectorCount: raw.vertices.count / 24,
             usesFloatComponents: true, componentsPerVector: 3, bytesPerComponent: 4,
             dataOffset: index * 12, dataStride: 24)
         }
+        // Baked visibility is one byte per vertex on disk. Expand once, then
+        // share the immutable buffers; individual toys retain their own paint.
+        let count = raw.vertices.count / 24
+        if let values = shading[key], values.count == count, values.contains(where: { $0 < 255 }) {
+          let tint = values.map { byte -> SIMD4<Float> in
+            let k = Float(byte) / 255
+            return SIMD4(k, k, k + (1 - k) * 0.08, 1)
+          }
+          let data = tint.withUnsafeBytes { Data($0) }
+          sources.append(
+            SCNGeometrySource(
+              data: data, semantic: .color, vectorCount: count,
+              usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4,
+              dataOffset: 0, dataStride: 16))
+        }
         let element = SCNGeometryElement(
           data: raw.faces, primitiveType: .triangles, primitiveCount: raw.faces.count / 6,
           bytesPerIndex: 2)
-        templates[key] = SCNGeometry(sources: sources, elements: [element])
+        template = SCNGeometry(sources: sources, elements: [element])
+        templates.setObject(
+          template, forKey: key as NSString, cost: raw.vertices.count + raw.faces.count + count * 16
+        )
       }
-      let g = templates[key]?.copy() as? SCNGeometry
+      let g = template.copy() as? SCNGeometry
       var hex = item.color ?? "ffffff"
       if let tint, ["ff8430", "ff9851"].contains(hex) { hex = tint }
-      g?.materials = [coat(UIColor(toy: hex))]
+      g?.materials = [coat(UIColor(toy: hex), pigment: hex)]
       node.geometry = g
     }
     for sub in item.children where !sub.name.hasPrefix("Cotton steam") {
@@ -73,11 +108,15 @@ private struct MeshLibrary: Decodable {
     return node
   }
   private static var lastKit: (String, MeshLibrary)?
-  private static var lastLoose: (Int,MeshLibrary)?
-  static func module(_ part:ModulePart)->SCNNode {
-    if lastLoose?.0 != part.kit {lastLoose=(part.kit,read("Loose"+String(part.kit),MeshLibrary.self))}
-    guard let store=lastLoose?.1,let node=store.models["brick"+String(part.id)] else{return SCNNode()}
-    return unpack(node,tint:nil,local:store)
+  private static var lastLoose: (Int, MeshLibrary)?
+  static func module(_ part: ModulePart) -> SCNNode {
+    if lastLoose?.0 != part.kit {
+      lastLoose = (part.kit, read("Loose" + String(part.kit), MeshLibrary.self))
+    }
+    guard let store = lastLoose?.1, let node = store.models["brick" + String(part.id)] else {
+      return SCNNode()
+    }
+    return unpack(node, tint: nil, local: store)
   }
   static func workshop(_ name: String) -> SCNNode {
     if lastKit?.0 != name { lastKit = (name, read(name, MeshLibrary.self)) }
@@ -86,6 +125,12 @@ private struct MeshLibrary: Decodable {
     }
     return unpack(design, tint: nil, local: store)
   }
+  static func landmark(_ name: String) -> SCNNode {
+    if library.models[name] != nil { return make(name) }
+    guard let model = landmarks.models[name] else { return railway(name) }
+    return unpack(model, tint: nil, local: landmarks)
+  }
+
   static func railway(_ name: String) -> SCNNode {
     guard let model = harbour.models[name] else {
       preconditionFailure("Missing harbour asset " + name)
@@ -105,13 +150,13 @@ private struct MeshLibrary: Decodable {
       o.position = SCNVector3(row[0], row[2], -row[1])
       if row[6] < 0 {
         let s = SCNSphere(radius: 1)
-        s.segmentCount = 20
+        s.segmentCount = 28
         g = s
         o.scale = SCNVector3(row[3], row[5], row[4])
       } else {
         let b = SCNBox(
           width: 2 * row[3], height: 2 * row[5], length: 2 * row[4], chamferRadius: row[6])
-        b.chamferSegmentCount = 3
+        b.chamferSegmentCount = 4
         g = b
       }
       let rx = simd_quatf(angle: Float(row[7]) * .pi / 180, axis: [1, 0, 0])
@@ -155,8 +200,8 @@ final class ToyView: SCNView {
     pointOfView = lens
     scene?.rootNode.addChildNode(pivot)
     pivot.addChildNode(content)
-    light(.ambient, 550, [0, 0, 0], UIColor(toy: "f3f5ff"))
-    light(.directional, 830, [-0.84, -0.54, 0], UIColor(toy: "fff6e4"))
+    light(.ambient, 455, [0, 0, 0], UIColor(toy: "f3f5ff"))
+    light(.directional, 865, [-0.84, -0.54, 0], UIColor(toy: "fff6e4"))
     light(.directional, 360, [-0.25, 2.1, 0], UIColor(toy: "ccefff"))
     camera(span: 3, pitch: 0.16)
   }

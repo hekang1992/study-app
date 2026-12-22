@@ -9,6 +9,7 @@ struct ReefSwimmers: UIViewRepresentable {
   let from, to: Int
   let turning, joining: Double
   let reduced: Bool
+  let submarine: DispatchModel?
 
   @MainActor final class Swimmer {
     let root = SCNNode()
@@ -17,8 +18,11 @@ struct ReefSwimmers: UIViewRepresentable {
     private var tail: SCNNode?
     private var rotor: SCNNode?
 
-    init(fish: Int? = nil) {
-      let model = Models.make(fish == nil ? "sub" : "fish")
+    private var assembled: TripVehicle?
+
+    init(fish: Int? = nil, submarine: DispatchModel? = nil) {
+      assembled = submarine.map { TripVehicle($0) }
+      let model = assembled?.model ?? Models.make(fish == nil ? "sub" : "fish")
       let bounds = model.boundingBox
       model.position = SCNVector3(
         -(bounds.min.x + bounds.max.x) / 2, -(bounds.min.y + bounds.max.y) / 2,
@@ -27,6 +31,7 @@ struct ReefSwimmers: UIViewRepresentable {
       bearing.simdScale = SIMD3(repeating: 1 / max(0.001, span))
       bearing.addChildNode(model)
       root.addChildNode(bearing)
+      guard assembled == nil else { return }
       var portWindows: [SCNNode] = []
       model.enumerateChildNodes { node, _ in
         let part = node.name?.split(separator: ".").first
@@ -66,18 +71,20 @@ struct ReefSwimmers: UIViewRepresentable {
       tail?.eulerAngles.y = Float(bob * 0.63)
       for fin in fins { fin.eulerAngles.x = Float(cos(phase) * 0.47) }
       rotor?.eulerAngles.x = Float(phase * 2.4)
+      assembled?.spin(phase: phase)
     }
   }
 
   @MainActor final class Fleet {
-    let sub = Swimmer()
+    let sub: Swimmer
     let fish: [(Int, Swimmer)]
-    init(_ targets: Set<Int>) {
+    init(_ targets: Set<Int>, submarine: DispatchModel?) {
+      sub = Swimmer(submarine: submarine)
       fish = targets.sorted().enumerated().map { ($1, Swimmer(fish: $0)) }
     }
   }
 
-  func makeCoordinator() -> Fleet { Fleet(board.chart.targets) }
+  func makeCoordinator() -> Fleet { Fleet(board.chart.targets, submarine: submarine) }
 
   func makeUIView(context: Context) -> ToyView {
     let scene = ToyView()

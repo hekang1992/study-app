@@ -4,6 +4,9 @@ import SwiftUI
 struct RailTown: View, Animatable {
   let board: RailBoard
   let bus: Bool
+  let truck: DispatchModel?
+  let cargo: [Int: Produce]
+  let bridgeLights: [Int]?
   let layout: TownProjection
   let guide: Int?, suggestion: Int?
   let alert: Set<Int>, boarded: Set<Int>
@@ -14,22 +17,18 @@ struct RailTown: View, Animatable {
     set { progress = newValue }
   }
   let zoom: CGFloat
-  let focus: Int
+  let cameraOffset: CGPoint
   let unit: CGFloat
   var body: some View {
     GeometryReader { geo in
       let u = unit * zoom
-      let pos =
-        driving
-        ? board.pose(at: progress).point
-        : CGPoint(x: Double(focus % board.columns) + 0.5, y: Double(focus / board.columns) + 0.5)
+      let pos = board.pose(at: progress).point
       let p = layout.project(
         x: pos.x - Double(board.columns) / 2, z: (pos.y - Double(board.rows) / 2) * layout.depth)
-      let delta = layout.pan(p, unit: u, viewport: geo.size)
+      let delta = driving ? layout.pan(p, unit: u, viewport: geo.size) : cameraOffset
       TownSurface(state: self)
         .frame(width: u * layout.across, height: u * layout.span)
         .position(x: geo.size.width / 2 - delta.x, y: geo.size.height / 2 - delta.y)
-        .animation(reduced || driving ? nil : .easeOut(duration: 0.19), value: focus)
     }.clipped()
   }
 }
@@ -48,6 +47,7 @@ private struct TownSurface: UIViewRepresentable {
     trailerWheels = [SCNNode](), platforms = [Int: SCNNode]()
   var coaches = [SCNNode](), links = [SCNNode]()
   var busBody: SCNNode?
+  private var truck: TripVehicle?
   var steam = [SCNNode]()
   private struct Markers: Equatable {
     let overhead: Bool, route: [Int], guide: Int?, suggestion: Int?, alert: Set<Int>, driving: Bool,
@@ -156,7 +156,13 @@ private struct TownSurface: UIViewRepresentable {
       world.rootNode.addChildNode(node)
     }
     scenery(state)
-    if state.bus {
+    if let machine = state.truck {
+      cart.isHidden = true
+      coupler.isHidden = true
+      let vehicle = TripVehicle(machine)
+      engine.addChildNode(vehicle.model)
+      truck = vehicle
+    } else if state.bus {
       cart.isHidden = true
       coupler.isHidden = true
       let van = Models.railway("schoolBus")
@@ -237,6 +243,40 @@ private struct TownSurface: UIViewRepresentable {
     parent.addChildNode(n)
     return n
   }
+  private func crate(_ food: Produce) -> SCNNode {
+    let root = SCNNode()
+    box(root, "b56831", 0, 0.094, 0, 0.55, 0.188, 0.51, 0.035)
+    box(root, "ffcf71", 0, 0.18, 0, 0.58, 0.064, 0.54)
+    for side in [-1.0, 1.0] {
+      box(root, "ffd887", side * 0.211, 0.1, 0, 0.062, 0.2, 0.53)
+    }
+    let carrot = food == .carrot
+    let vegetable = Models.make(carrot ? "carrot" : "tomato")
+    vegetable.position.y = 0.159
+    vegetable.eulerAngles.z = carrot ? -0.26 : 0
+    vegetable.simdScale = SIMD3(repeating: carrot ? 0.29 : 0.37)
+    root.addChildNode(vegetable)
+    return root
+  }
+
+  private func pizzeria() -> SCNNode {
+    let shop = SCNNode()
+    box(shop, "fff1cb", 0, 0.36, 0, 1.06, 0.72, 0.83, 0.08)
+    box(shop, "12686d", 0, 0.28, 0.41, 0.81, 0.5, 0.055)
+    box(shop, "f48535", 0, 0.23, 0.45, 0.26, 0.46, 0.051)
+    for i in -3...3 {
+      box(
+        shop, i.isMultiple(of: 2) ? "ed5039" : "fff9ef", Double(i) * 0.16, 0.68,
+        0.42, 0.162, 0.15, 0.27
+      ).eulerAngles.x = 0.37
+    }
+    let sign = Models.make("tomato")
+    sign.simdScale = SIMD3(repeating: 0.40)
+    sign.position.y = 0.72
+    shop.addChildNode(sign)
+    return shop
+  }
+
   private func scenery(_ state: RailTown) {
     let board = state.board
     let w = baseWidth
@@ -303,7 +343,7 @@ private struct TownSurface: UIViewRepresentable {
         tile.addChildNode(tree)
         shade(tile, 1.09, 0.91, 0.01)
       } else if board.passengers.contains(i) {
-        let rider = Models.railway(board.childModel(i))
+        let rider = state.cargo[i].map { crate($0) } ?? Models.railway(board.childModel(i))
         let seat = SCNNode()
         seat.addChildNode(rider)
         land.addChildNode(seat)
@@ -316,7 +356,7 @@ private struct TownSurface: UIViewRepresentable {
         disk(pad, "fff0bc", 0, 0.079, 0, 0.318, 0.023)
         rider.eulerAngles.x = -0.15
         rider.position.z = -0.052
-        if !state.reduced {
+        if !state.reduced && state.truck == nil {
           let delay = Double(i % 6) * 0.19
           rider.enumerateChildNodes { part, _ in
             if part.name?.hasPrefix("Look") == true { self.blink(part, interval: 2.5 + delay) }
@@ -352,7 +392,7 @@ private struct TownSurface: UIViewRepresentable {
       }
     }
     land.addChildNode(station)
-    station.addChildNode(Models.railway("bayStation"))
+    station.addChildNode(state.truck == nil ? Models.railway("bayStation") : pizzeria())
     // A platform canopy replaces the solid building when the route reaches the station.
     let arch = SCNNode()
     arch.name = "Platform"
@@ -429,11 +469,38 @@ private struct TownSurface: UIViewRepresentable {
     }
     route.addChildNode(SCNNode(geometry: geo))
   }
+  private func bridge(_ board: RailBoard, lights: [Int]) {
+    // Follow the final approach, including a possible bend before the station.
+    let palette = ["fa413e", "ffcd31", "238df0"]
+    let end = Double(board.route.count - 1)
+    let colors = lights.isEmpty ? [0, 1, 0, 1] : lights
+    for i in 0..<16 {
+      let pose = board.pose(at: end - 1.66 + 0.1 * Double(i))
+      let plank = SCNNode()
+      plank.position = point(pose.point)
+      plank.eulerAngles.y = Float(model.yaw(pose.heading))
+      route.addChildNode(plank)
+      box(plank, i.isMultiple(of: 2) ? "c87939" : "da944f", 0, 0.025, 0, 0.112, 0.05, 0.89)
+    }
+    for (i, color) in colors.enumerated() {
+      let p = end - 1.63 + 1.44 * Double(i) / Double(max(1, colors.count - 1))
+      let pose = board.pose(at: p)
+      let post = SCNNode()
+      post.position = point(pose.point)
+      post.eulerAngles.y = Float(model.yaw(pose.heading))
+      route.addChildNode(post)
+      for side in [-0.42, 0.42] {
+        disk(post, "176b79", 0, 0.15, side, 0.042, 0.29)
+        SceneDecor.pebble(post, palette[color], 0, 0.323, Float(side), 0.081, 0.084, 0.081)
+      }
+    }
+  }
+
   // A single continuous swept profile for each rail, with a bright crown and darker web.
   private func rails(_ board: RailBoard) {
     route.childNodes.forEach { $0.removeFromParentNode() }
     guard board.route.count > 1 else { return }
-    if busBody != nil {
+    if busBody != nil || truck != nil {
       street(board)
       return
     }
@@ -571,6 +638,7 @@ private struct TownSurface: UIViewRepresentable {
       measure(b)
       previous = b.route
       rails(b)
+      if b.arrived, let lights = state.bridgeLights { bridge(b, lights: lights) }
     }
     let key = Markers(
       overhead: model.overhead, route: b.route, guide: state.guide, suggestion: state.suggestion,
@@ -600,6 +668,7 @@ private struct TownSurface: UIViewRepresentable {
     }
     let spin = distance(p) / (state.bus ? 0.132 * RailBoard.busScale : 0.13 * RailBoard.trainScale)
     for w in wheels { w.eulerAngles.z = Float(-spin) }
+    truck?.roll(distance: distance(p), scale: engine.scale.x)
     for lever in rods {
       lever.position.x = Float(-0.019 + 0.053 * sin(spin))
       lever.position.y = Float(0.132 + 0.053 * cos(spin))
@@ -629,7 +698,9 @@ private struct TownSurface: UIViewRepresentable {
       platforms[i]?.isHidden = b.route.contains(i)
       if let j = riders.firstIndex(of: i) {
         let target: SCNVector3
-        if state.bus {
+        if let truck {
+          target = truck.cargoPosition(j, in: land)
+        } else if state.bus {
           let seat = SCNVector3(0.089 - Double(j) * 0.249, 0.355, 0)
           target = (busBody ?? engine).convertPosition(seat, to: land)
         } else {
@@ -662,7 +733,8 @@ private struct TownSurface: UIViewRepresentable {
         node.name = "Seated"
         if node.action(forKey: "hop") == nil { node.position = target }
         let vehicle = state.bus ? engine : coaches[j]
-        node.simdScale = SIMD3(repeating: vehicle.scale.x * (state.bus ? 0.31 : 0.58))
+        let loadScale: Float = truck?.crateScale ?? (state.bus ? 0.31 : 0.58)
+        node.simdScale = SIMD3(repeating: vehicle.scale.x * loadScale)
         node.eulerAngles.y = vehicle.eulerAngles.y
         node.childNodes.first?.eulerAngles.x = 0
         node.childNodes.first?.position.z = 0

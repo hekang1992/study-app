@@ -5,7 +5,7 @@ struct DiveGame: View {
 
   var body: some View {
     let stage = min(max(0, play.stage), Dive.count - 1)
-    DiveSession(level: stage).id(stage)
+    DiveSession(level: stage, rescue: play.job == .dive, submarine: play.ride).id(stage)
   }
 }
 
@@ -31,10 +31,17 @@ private struct DiveSession: View {
   private let names = ["上", "右", "下", "左"]
   private let icons = ["arrow.up", "arrow.right", "arrow.down", "arrow.left"]
 
-  init(level: Int) {
-    let saved = DiveBoard.load(level: level)
+  let rescue: Bool
+  let submarine: DispatchModel?
+  let speed: Double
+
+  init(level: Int, rescue: Bool, submarine: DispatchModel?) {
+    self.rescue = rescue
+    self.submarine = rescue ? submarine : nil
+    speed = self.submarine?.boosted == true ? 1.35 : 1
+    let saved = rescue ? DiveBoard(level: level) : DiveBoard.load(level: level)
     _board = State(initialValue: saved)
-    _best = State(initialValue: UserDefaults.standard.integer(forKey: saved.bestKey))
+    if !rescue { _best = State(initialValue: UserDefaults.standard.integer(forKey: saved.bestKey)) }
   }
 
   private var map: Dive { board.chart }
@@ -53,7 +60,8 @@ private struct DiveSession: View {
         VStack(spacing: gap * 0.65) {
           ReefBoardView(
             board: board, u: u, reduced: reduced, turn: turn, departed: departed,
-            guide: guide, blocked: blocked ?? board.reef, pickup: pickup
+            guide: guide, blocked: blocked ?? board.reef, pickup: pickup,
+            submarine: submarine, speed: speed
           )
           .overlay { controls(u) }
           .frame(width: seaWidth, height: chartHeight)
@@ -258,17 +266,19 @@ private struct DiveSession: View {
         VStack(spacing: 12) {
           Image(systemName: "checkmark.seal.fill").font(.system(size: size)).foregroundStyle(
             .yellow)
-          Text(board.hasPearl ? "珍珠已收藏" : "小鱼到家了")
-          Text("最佳 \(best) 格").font(.headline)
-          Button {
-            board = DiveBoard(level: board.level)
-            edited()
-          } label: {
-            Label("再玩", systemImage: "arrow.counterclockwise").frame(
-              width: width - 26, height: button
-            ).toy()
+          Text(board.hasPearl && !rescue ? "珍珠已收藏" : "小鱼到家了")
+          if !rescue {
+            Text("最佳 \(best) 格").font(.headline)
+            Button {
+              board = DiveBoard(level: board.level)
+              edited()
+            } label: {
+              Label("再玩", systemImage: "arrow.counterclockwise").frame(
+                width: width - 26, height: button
+              ).toy()
+            }
+            .accessibilityLabel("重新规划航线")
           }
-          .accessibilityLabel("重新规划航线")
         }.foregroundStyle(.white).frame(maxHeight: .infinity)
       } else {
         ZStack {
@@ -379,7 +389,7 @@ private struct DiveSession: View {
       hintedFish = nil
     }
     align()
-    board.save()
+    if !rescue { board.save() }
     play.message = ""
     IslandAudio.shared.play("click")
   }
@@ -425,12 +435,12 @@ private struct DiveSession: View {
         let start = continuous ? max(nextStart, Date().addingTimeInterval(-0.03)) : Date()
         continuous = board.throughNextCell && !reduced
         departed = SailLeg(start: start, entering: entering, leaving: continuous)
-        nextStart = start.addingTimeInterval(reduced ? 0.235 : SailLeg.seconds)
+        nextStart = start.addingTimeInterval((reduced ? 0.235 : SailLeg.seconds) / speed)
         try await Task.sleep(for: .seconds(max(0, nextStart.timeIntervalSinceNow)))
         guard running, !Task.isCancelled else { return }
         board.advance()
         departed = nil
-        board.save()
+        if !rescue { board.save() }
         if board.visit.cell == board.pearl {
           play.tell("捡到珍珠，带它一起回港", sound: "chime")
         }
@@ -444,10 +454,13 @@ private struct DiveSession: View {
       let paused = pausing
       stop()
       if board.won {
-        board.finish()
-        best = UserDefaults.standard.integer(forKey: board.bestKey)
+        if !rescue {
+          board.finish()
+          best = UserDefaults.standard.integer(forKey: board.bestKey)
+        }
         play.complete()
-        play.tell(board.hasPearl ? "小鱼和珍珠都到港啦！" : "小鱼都到港啦！", sound: "win")
+        if rescue { IslandAudio.shared.play("win") }
+        else { play.tell(board.hasPearl ? "小鱼和珍珠都到港啦！" : "小鱼都到港啦！", sound: "win") }
       } else if paused {
         IslandAudio.shared.play("tap")
       } else {
@@ -473,6 +486,8 @@ private struct ReefBoardView: View {
   let departed: SailLeg?
   let guide, blocked: Int?
   let pickup: Date?
+  let submarine: DispatchModel?
+  let speed: Double
   @State private var epoch = Date()
   private var map: Dive { board.chart }
 
@@ -512,7 +527,7 @@ private struct ReefBoardView: View {
       TimelineView(.animation(minimumInterval: 1 / 60, paused: reduced)) { frame in
         let now = frame.date
         let t = reduced ? 0 : now.timeIntervalSince(epoch)
-        let travel = reduced ? 0 : (departed?.progress(now) ?? 0)
+        let travel = reduced ? 0 : travelProgress(now)
         let angle = reduced ? 1 : max(0, min(1, now.timeIntervalSince(turn.started) / 0.15))
         let joining = pickup.map { min(1, max(0, now.timeIntervalSince($0) / 0.42)) } ?? 1
         ZStack {
@@ -520,7 +535,8 @@ private struct ReefBoardView: View {
           ReefSwimmers(
             board: board, time: t, travel: travel, from: turn.from, to: turn.to,
             turning: angle * angle * (3 - 2 * angle),
-            joining: reduced ? 1 : joining * joining * (3 - 2 * joining), reduced: reduced)
+            joining: reduced ? 1 : joining * joining * (3 - 2 * joining), reduced: reduced,
+            submarine: submarine)
         }
       }
       if let guide {
@@ -539,6 +555,13 @@ private struct ReefBoardView: View {
     }
     .frame(width: u * CGFloat(map.cols), height: u * CGFloat(map.rows))
     .accessibilityHidden(true)
+  }
+
+  // Match the interpolation clock to the duration used by sail(), including straight runs.
+  private func travelProgress(_ now: Date) -> Double {
+    guard let departed else { return 0 }
+    let elapsed = now.timeIntervalSince(departed.start)
+    return departed.progress(now.addingTimeInterval(elapsed * (speed - 1)))
   }
 
   private func symbol(

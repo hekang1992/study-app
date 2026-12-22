@@ -6,13 +6,28 @@ struct BuilderView: UIViewRepresentable {
   let slots: [Int?]
   let progress: Double, yaw: Double
   let stage: Bool
-  func makeUIView(context: Context) -> FoundryView { FoundryView(id, stage: stage) }
-  func updateUIView(_ view: FoundryView, context: Context) {
-    view.drawKit(slots, phase: progress, yaw: yaw)
+  var dispatch: DispatchModel? = nil
+  var motion: WorkshopMove? = nil
+  func makeUIView(context: Context) -> FoundryView {
+    let view = FoundryView(id, stage: stage)
+    if let dispatch { ExpeditionArt.equip(view, dispatch) }
+    return view
   }
+  func updateUIView(_ view: FoundryView, context: Context) {
+    if let motion {
+      view.play(
+        slots, from: motion.start, offset: 0, duration: motion.duration, angle: yaw, hold: nil,
+        move: motion)
+    } else {
+      view.endTicks()
+      view.drawKit(slots, phase: progress, yaw: yaw)
+    }
+  }
+  static func dismantleUIView(_ view: FoundryView, coordinator: ()) { view.endTicks() }
 }
 
 @MainActor final class FoundryView: SCNView {
+  private var contacts: [(SCNNode, FootProfile)] = []
   let model: SCNNode
   let world = SCNNode(), lens = SCNNode()
   let id: Int, show: Bool
@@ -24,7 +39,9 @@ struct BuilderView: UIViewRepresentable {
   private var lastViewport = CGSize.zero
   override func layoutSubviews() {
     super.layoutSubviews()
-    guard hideVacancies, bounds.size != lastViewport, let pose = previousFrame else { return }
+    guard show || hideVacancies, bounds.size != lastViewport, let pose = previousFrame else {
+      return
+    }
     lastViewport = bounds.size
     previousFrame = nil
     drawKit(previous, phase: pose.0, yaw: pose.1)
@@ -95,7 +112,7 @@ struct BuilderView: UIViewRepresentable {
   }
   @objc private func refresh(_ tick: CADisplayLink) {
     guard let (_, offset, duration) = playback else { return }
-    let elapsed = max(0, tick.targetTimestamp - timestamp)
+    let elapsed = max(0, tick.timestamp - timestamp)
     let t = move?.position(elapsed) ?? min(1, offset + elapsed / duration)
     drawKit(previous, phase: t, yaw: heading)
     if let move { if elapsed >= move.duration { endTicks() } } else if t >= 1 { endTicks() }
@@ -143,6 +160,18 @@ struct BuilderView: UIViewRepresentable {
         return
       }
       self.joints[key, default: []].append(child)
+    }
+    if stage && (10...14).contains(id) {
+      let names: [String]
+      switch id {
+      case 10: names = ["Boot"]
+      case 12: names = ["Bug foot"]
+      case 14: names = ["S20", "S21", "S30", "S31"]
+      default: names = ["S00", "S01", "S10", "S11"]
+      }
+      for key in names {
+        for joint in joints[key] ?? [] { contacts.append((joint, FootProfile(joint))) }
+      }
     }
     for (n, kind) in [SCNLight.LightType.ambient, .directional, .directional].enumerated() {
       let l = SCNLight()
@@ -244,8 +273,12 @@ struct BuilderView: UIViewRepresentable {
         span = 260
       }
     case 1:
-      if show { turn = yaw }
-      let dy = 77 * (a.ramp(0.13, 0.4) - a.ramp(0.67, 0.92))
+      if show {
+        turn = yaw
+        cameraX = -22
+        span = max(327, 548 * Double(bounds.height / max(1, bounds.width)))
+      }
+      let dy = 77 * (a.ramp(0.13, 0.39) - a.ramp(0.68, 0.93))
       for cable in joints["Cable"] ?? [] {
         cable.scale.y = Float(1 - dy / 96)
         cable.position.y = 0
@@ -284,8 +317,8 @@ struct BuilderView: UIViewRepresentable {
         }
       }
     case 6:
-      y(0, spin * 3 + t * 49)
-      z(1, -spin * 4 - t * 22)
+      y(0, spin * 3 + a.rotorTime * 49)
+      z(1, -spin * 4 - a.rotorTime * 22)
       z(2, a.skidAngle)
       if show {
         cameraX = travel * 0.7
@@ -324,24 +357,24 @@ struct BuilderView: UIViewRepresentable {
         roll = 0.048 * sin(19 * t)
       }
     case 10:
-      for i in 0...1 {
-        let s = i == 0 ? -1.0 : 1.0
-        z(
-          i,
-          s * (0.74 + 0.45 * sin(33 * t))
-            * (a.ramp(0, 0.2) - a.ramp(0.27, 0.4) + a.ramp(0.75, 0.94)) + 0.3 * sin(walk / 14)
-            * a.arc(0.35, 0.87))
-      }
-      one("Head")?.eulerAngles.y = Float(0.48 * sin(cycle * 1.9))
+      for i in 0...1 { z(i, show ? a.shoulder(i) : 0) }
+      one("Head")?.eulerAngles.y = Float(0.29 * sin(cycle * 2))
       for leg in joints["Boot"] ?? [] {
-        leg.eulerAngles.z = Float(sin(walk / 14) * 0.45) * (leg.position.x < 0 ? 1 : -1)
+        let side: Float = leg.position.x < 0 ? 1 : -1
+        let stride = a.ramp(0.37, 0.41) - a.ramp(0.82, 0.86)
+        leg.eulerAngles.z = Float(sin(walk / 14) * 0.14 * stride) * side
+        leg.position.y = 46 + 8 * max(0, side * Float(cos(walk / 14) * stride))
       }
       z(3, a.alt(3) ? spin : 0.39 * sin(19 * t))
     case 11, 13:
       for i in 0...1 {
         let side = i == 0 ? -1.0 : 1.0
-        z(i, a.alt(i) ? -walk / 31 : side * 0.41 * sin(walk / 14))
-        part(i)?.position.y = Float(52 + (a.alt(i) ? 0 : max(0, side * cos(walk / 14)) * 12))
+        let gait =
+          id == 11
+          ? a.ramp(0.16, 0.19) - a.ramp(0.58, 0.61) + a.ramp(0.69, 0.72) - a.ramp(0.97, 1)
+          : a.ramp(0.13, 0.16) - a.ramp(0.71, 0.74)
+        z(i, a.alt(i) ? -walk / 31 : side * 0.28 * sin(walk / 14) * gait)
+        part(i)?.position.y = Float(52 + (a.alt(i) ? 0 : max(0, side * cos(walk / 14)) * 12 * gait))
       }
       z(2, a.alt(2) ? spin : sin(33 * t) * (id == 11 ? 0.39 : 0.24))
       z(3, id == 11 ? 0.25 * sin(t * 25) : 0)
@@ -356,17 +389,18 @@ struct BuilderView: UIViewRepresentable {
       x(0, (0.86 + 0.52 * sin(75 * t)) * open)
       x(1, -(0.86 + 0.52 * sin(75 * t)) * open)
       z(2, 0.31 * sin(16 * t))
-      for foot in joints["Bug foot"] ?? [] { foot.eulerAngles.z = Float(0.6 * open) }
+      let tuck = a.ramp(0.22, 0.32) - a.ramp(0.78, 0.89)
+      for foot in joints["Bug foot"] ?? [] { foot.eulerAngles.z = Float(0.6 * tuck) }
       if show {
         turn += 0.55 * open
         cameraY = 103 + fly * 0.58
         cameraX = travel * 0.72
-        roll = 0.24 * sin(2 * t * .pi)
+        roll = a.beetleBank
       }
     case 14:
       z(0, -0.57 * sin(18 * t))
       z(1, -0.62 * a.arc(0.33, 0.72) + 0.18 * sin(19 * t))
-      for i in 2...3 { z(i, a.alt(i) ? -walk / 30 : 0.21 * sin(walk / 10) * (i == 2 ? 1 : -1)) }
+      for i in 2...3 { z(i, a.alt(i) ? -walk / 30 : 0.085 * sin(walk / 10) * (i == 2 ? 1 : -1)) }
       for joint in joints["Pincer"] ?? [] {
         joint.eulerAngles.z = Float(sin(t * 23) * 0.31) * (joint.position.x < 0 ? 1 : -1)
       }
@@ -375,29 +409,28 @@ struct BuilderView: UIViewRepresentable {
         turn = yaw + 0.16 * cos(8 * t)
       }
     case 15:
+      if show { loc.y = -4 }
       z(0, cycle * (a.alt(0) ? -2 : -3))
       z(1, spin)
       z(2, -spin)
       z(3, 0.155 * sin(22 * t))
     case 16:
       one("Rim")?.eulerAngles.z = Float(-cycle)
-      for i in 0...3 { z(i, cycle + sin(17 * t) * 0.051) }
+      for i in 0...3 { z(i, cycle + sin(cycle * 3) * 0.051) }
       if show {
         turn += 0.34 * sin(cycle)
         span = 311
       }
     case 17, 18:
       for i in 0...2 {
-        let r = id == 17 ? 89.0 : 102.0
-        let angle = Double(i - 1) * 2.094 + cycle * 2
-        let orbit = show ? 1.0 : a.ramp(0, 0.08)
-        let x0 = Double(i - 1) * (id == 17 ? 82 : 101)
-        part(i)?.position.x = Float(x0 + (r * sin(angle) - x0) * orbit)
-        part(i)?.position.z = Float((1 - orbit) * (id == 17 ? 47 : 26) + r * cos(angle) * orbit)
-        y(i, id == 17 ? angle * orbit : -cycle * (a.alt(i) ? 6 : 4))
+        let pose = a.rideSeat(i)
+        part(i)?.position.x = Float(pose.x)
+        part(i)?.position.z = Float(pose.z)
+        y(i, pose.yaw)
         if id == 17 {
-          part(i)?.position.y = Float(82 + 13 * sin(angle * 3 + Double(i) * 2))
-          z(i, 0.09 * sin(angle * 4))
+          // Slide the horse on the pole. The pole remains attached to both decks.
+          let rider = part(i)?.childNodes.first { $0.name?.hasPrefix("Pony") == true }
+          rider?.position.y = Float(pose.bob)
         }
       }
       if id == 18 {
@@ -419,7 +452,7 @@ struct BuilderView: UIViewRepresentable {
       // Rotate the camera about the action, not the vehicle relative to its load.
       turn -= yaw
     }
-    if hideVacancies {
+    if hideVacancies && !show {
       // Keep the assembly centre fixed while orbiting asymmetrical machines.
       let pivot = id == 0 ? 63.0 : id == 1 ? 38.0 : id == 3 ? 33.0 : 0.0
       cameraX = pivot
@@ -428,6 +461,22 @@ struct BuilderView: UIViewRepresentable {
       if bounds.width > 0 {
         let width = id == 0 ? 466.0 : 435.0
         span = max(span, width * Double(bounds.height / bounds.width))
+      }
+    }
+    if show && !contacts.isEmpty {
+      var low = Float.infinity
+      for (joint, profile) in contacts where !joint.isHidden {
+        low = min(low, profile.bottom(joint))
+      }
+      if low.isFinite {
+        let jump: Double
+        switch id {
+        case 11: jump = 47 * a.arc(0.4, 0.62)
+        case 12: jump = fly
+        case 13: jump = 39 * a.arc(0.18, 0.70)
+        default: jump = 0
+        }
+        loc.y = Float(jump) - low + (id == 10 ? 0.32 : 0.05)
       }
     }
     model.position = loc
