@@ -330,7 +330,10 @@ def export(o,top=False):
   start=len(data)//24
   for v in kid.data.vertices:data.extend(struct.pack('<6f',*V(m@v.co),*V((normal@v.normal).normalized())))
   kid.data.calc_loop_triangles()
-  for tri in kid.data.loop_triangles:indices.extend(struct.pack('<3H',*[i+start for i in tri.vertices]))
+  for tri in kid.data.loop_triangles:
+   ids=[i+start for i in tri.vertices]
+   a,b,c=[Vector(struct.unpack_from('<3f',data,i*24)) for i in ids]
+   if (b-a).cross(c-a).length_squared>0:indices.extend(struct.pack('<3H',*ids))
  for col,(data,indices) in parts.items():
   key=hashlib.sha256(data+indices).hexdigest()[:16]
   meshes[key]={'vertices':base64.b64encode(data).decode(),'faces':base64.b64encode(indices).decode()}

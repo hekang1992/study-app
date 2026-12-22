@@ -4,14 +4,12 @@ import SwiftUI
 private enum Chart {
   // Coordinates in the horizontal x-z plane, shared by SceneKit and the overlay.
   static let ports: [CGPoint] = [
-    .init(x: -7.7, y: -4.65), .init(x: -2.7, y: -4.85),
-    .init(x: 2.7, y: -4.85), .init(x: 7.65, y: -4.65),
+    .init(x: -7.7, y: -5.12), .init(x: -2.7, y: -5.02),
+    .init(x: 2.7, y: -5.02), .init(x: 7.65, y: -5.12),
     .init(x: -7.55, y: 4.84), .init(x: -2.7, y: 4.86),
     .init(x: 2.6, y: 4.86), .init(x: 7.65, y: 4.74),
   ]
-  static let gardens: [CGPoint] = [-8.4, -5.2, -2, 2, 5.2, 8.4].map {
-    CGPoint(x: $0, y: 0.38)
-  }
+  static let gardens = AtlasLayout.gardens
   static let names = ["空地", "树林", "小屋", "风车", "花圃", "灯塔", "池塘"]
 }
 
@@ -127,6 +125,13 @@ struct IslandAtlas: View {
     let active = focus == place.id
     let font = min(24, max(14, view.unit * 0.46))
     let center = view.point(position)
+    // Keep the sign between the two lanes on shallow phone cameras. Extend the
+    // hit area below the sign without moving the upper edge into the railway.
+    let ocean = place == .ocean
+    let lift = ocean ? (0.84 - view.tilt) * 1.73 : 0
+    let above = view.unit * (place == .forest ? 0.81 : 0.25)
+    let below = ocean ? view.unit * (0.92 + lift) : 0
+    let offset = view.unit * (ocean ? 0.08 + lift : (position.y < 0 ? 0.23 : -0.17))
     return Button {
       open(place.id)
     } label: {
@@ -135,17 +140,20 @@ struct IslandAtlas: View {
         Text(place.title)
       }
       .font(.system(size: font, weight: .heavy, design: .rounded))
-      .lineLimit(1).fixedSize().padding(.horizontal, font * 0.68).padding(.vertical, font * 0.32)
+      .lineLimit(1).fixedSize().padding(.horizontal, font * (ocean ? 0.44 : 0.68)).padding(
+        .vertical, font * (ocean ? 0.24 : 0.32)
+      )
       .toy(active)
       .overlay { if active { Capsule().stroke(.white, lineWidth: 3) } }
       .shadow(color: .black.opacity(0.14), radius: 3, y: 4)
       .frame(
-        width: min(max(90, view.unit * 3.9), max(48, view.unit * 4.65)),
+        width: min(max(90, view.unit * (ocean ? 4.22 : 3.9)), max(48, view.unit * 4.65)),
         height: max(44, view.unit * 2.45), alignment: .bottom
       )
+      .padding(.top, above).padding(.bottom, below)
       .contentShape(Rectangle())
     }
-    .position(x: center.x, y: center.y - view.unit * (position.y < 0 ? 0.48 : 0.08))
+    .position(x: center.x, y: center.y - offset + (below - above) / 2)
     .disabled(editing)
     .accessibilityLabel(place == .patterns ? "找规律，100关" : place.title)
     .accessibilityHint(active ? "下一站，\(place.hint)" : place.hint)
@@ -176,8 +184,8 @@ struct IslandAtlas: View {
 private struct AtlasScene: UIViewRepresentable {
   @Environment(\.scenePhase) private var phase
   @Environment(\.accessibilityReduceMotion) private var reduced
-  func makeCoordinator() -> AtlasRailway { AtlasRailway() }
-  static func dismantleUIView(_ scene: ToyView, coordinator: AtlasRailway) { coordinator.stop() }
+  func makeCoordinator() -> AtlasAnimator { AtlasAnimator() }
+  static func dismantleUIView(_ scene: ToyView, coordinator: AtlasAnimator) { coordinator.stop() }
   let camera: AtlasCamera
   let rewards: Int
   let lots: [Int]
@@ -185,14 +193,14 @@ private struct AtlasScene: UIViewRepresentable {
   func makeUIView(context: Context) -> ToyView {
     let scene = ToyView()
     let world = AtlasModel()
-    world.populate()
+    world.populate(context.coordinator)
     scene.content.addChildNode(world.root)
     context.coordinator.mount(scene)
     return scene
   }
 
   func updateUIView(_ scene: ToyView, context: Context) {
-    context.coordinator.setRunning(phase == .active && !reduced)
+    context.coordinator.setRunning(phase == .active && !reduced, reduced: reduced)
     guard camera.unit > 0 else { return }
     SCNTransaction.begin()
     SCNTransaction.disableActions = true
@@ -206,7 +214,9 @@ private struct AtlasScene: UIViewRepresentable {
       scene.stateKey = key
       scene.pieces[0]?.removeFromParentNode()
       let additions = AtlasModel()
-      additions.customize(lots, rewards)
+      context.coordinator.replaceGardens {
+        additions.customize(lots, rewards, context.coordinator)
+      }
       scene.pieces[0] = additions.root
       scene.content.addChildNode(additions.root)
     }
@@ -254,10 +264,11 @@ private struct AtlasScene: UIViewRepresentable {
     node.scale.z = depth / radius
   }
 
+  @discardableResult
   private func toy(
     _ parent: SCNNode, _ name: String, _ span: Float, _ x: Float,
     _ z: Float, _ yaw: Float = 0, _ level: Float = 0.05
-  ) {
+  ) -> SCNNode {
     let rail = ["schoolBus", "bayStation", "orchard", "blueSpruce", "shoreBoat"]
     let model = rail.contains(name) ? Models.railway(name) : Models.make(name)
     let (lo, hi) = model.boundingBox
@@ -265,6 +276,52 @@ private struct AtlasScene: UIViewRepresentable {
     let anchor = add(parent, SCNNode(), x, level, z, yaw)
     anchor.simdScale = SIMD3(repeating: k)
     add(anchor, model, -(hi.x + lo.x) / 2, -lo.y, -(hi.z + lo.z) / 2)
+    return anchor
+  }
+
+  // Keep the authored ground origin, even when the model has an asymmetric roof or flag.
+  @discardableResult
+  private func prop(_ parent: SCNNode, _ item: AtlasProp) -> SCNNode {
+    let anchor = add(parent, SCNNode(), item.x, item.level, item.z, item.yaw)
+    anchor.simdScale = SIMD3(repeating: item.scale)
+    anchor.addChildNode(Models.landmark(item.name))
+    return anchor
+  }
+
+  // One shared feathered texture for the small contact shadows. Static geometry
+  // stays on the ground when the character jumps or the camera moves.
+  private static let shadowMaterial: SCNMaterial = {
+    let size = CGSize(width: 96, height: 96)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let texture = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
+      let ink = UIColor(toy: "233e45")
+      let colors = [0.35, 0.22, 0].map { ink.withAlphaComponent(CGFloat($0)).cgColor }
+      guard
+        let gradient = CGGradient(
+          colorsSpace: CGColorSpaceCreateDeviceRGB(),
+          colors: colors as CFArray, locations: [0, 0.52, 1])
+      else { return }
+      let center = CGPoint(x: 48, y: 48)
+      renderer.cgContext.drawRadialGradient(
+        gradient, startCenter: center, startRadius: 0,
+        endCenter: center, endRadius: 48, options: [])
+    }
+    let mat = SCNMaterial()
+    mat.diffuse.contents = texture
+    mat.lightingModel = .constant
+    mat.writesToDepthBuffer = false
+    return mat
+  }()
+
+  @discardableResult
+  private func shade(_ land: SCNNode, _ x: Float, _ z: Float, _ w: CGFloat, _ d: CGFloat) -> SCNNode
+  {
+    let plane = SCNPlane(width: w, height: d)
+    plane.materials = [Self.shadowMaterial]
+    let node = add(land, SCNNode(geometry: plane), x + 0.04, 0.009, z + 0.04)
+    node.eulerAngles.x = -.pi / 2
+    return node
   }
 
   private func island(_ parent: SCNNode, _ w: Float, _ d: Float, _ grass: String) {
@@ -290,18 +347,25 @@ private struct AtlasScene: UIViewRepresentable {
     }
   }
 
-  func populate() {
+  func populate(_ animator: AtlasAnimator) {
     for sign: Float in [-1, 1] {
       let bank = add(root, SCNNode(), sign * 5.3, -0.02, 0)
       island(bank, 4.85, 3.82, "8fd85c")
-      block(bank, "ffe097", 0, 0, 0.68, 8, 0.08, 0.58, 0.03)
-      for i in 0..<5 {
-        let dx = Float(i) * 1.7 - 3.4
-        toy(bank, i % 2 == 0 ? "orchard" : "blueSpruce", 0.95, dx, -0.91)
-        flowers(bank, dx, 1.36)
+      block(bank, "ffe097", 0, 0, 1.26, 8.34, 0.08, 0.5, 0.03)
+      for dx: Float in [-1.54, 1.54] {
+        let tree = dx * sign < 0 ? "orchard" : "blueSpruce"
+        shade(bank, dx, -0.64, 1.40, 1.0)
+        toy(bank, tree, 1.22, dx, -0.64, 0, 0.012)
+        flowers(bank, dx, 0.59)
+      }
+      for dx: Float in [-3.02, 0, 3.02] {
+        for i: Float in [-1, 0, 1] {
+          let stone = block(bank, "fff0bf", dx + i * 0.29, 0.043, 1.26, 0.22, 0.025, 0.31, 0.012)
+          stone.eulerAngles.y = 0.13 * i
+        }
       }
       for row: Float in [-1, 1] {
-        bridge(sign * 5.2, row * 4.3, 2.3, sign * row * 0.14)
+        bridge(sign * 5.16, row < 0 ? -5.07 : 4.8, 1.44, sign * 0.04)
       }
     }
     for z in [
@@ -312,143 +376,135 @@ private struct AtlasScene: UIViewRepresentable {
         block(root, "875139", x, -0.42, Float(z), 0.24, 0.76, 0.83)
       }
     }
-    bridge(0, 0.65, 2.45, 0)
-    bridge(0, -4.45, 2.35, 0)
-    bridge(0, 4.45, 2.35, 0)
+    bridge(0, 1.26, 2.34, 0)
+    bridge(0, -5.02, 1.86, 0)
+    bridge(0, 4.86, 1.86, 0)
     for (i, spot) in Chart.ports.enumerated() {
       let land = add(root, SCNNode(), Float(spot.x), 0, Float(spot.y))
       let place = Place.stops[i]
       let color = ["a6dd65", "b4dd57", "fbc87f", "a9df85", "6acd87", "badd61", "ffca83", "4dcfd7"][
         i]
       island(land, 2.32, 2.51, color)
-      SceneDecor.pebble(
-        land, place == .ocean ? "23b1c7" : "678642", 0.08, 0, 0.08, 1.61, 0.035, 1.01
-      ).opacity = 0.32
-      landmark(land, place)
-      if place != .ocean {
-        flowers(land, -1.55, 0.63)
-        flowers(land, 1.63, 0.3)
+      landmark(land, place, animator)
+      if place != .ocean && place != .patterns && place != .town {
+        flowers(land, -1.39, 1.08)
+        flowers(land, 1.39, 1.08)
       }
     }
   }
 
-  private func landmark(_ land: SCNNode, _ place: Place) {
+  private func landmark(_ land: SCNNode, _ place: Place, _ animator: AtlasAnimator) {
     switch place {
     case .town:
-      toy(land, "bayStation", 2.24, -0.48, -0.69, 0.12)
-      toy(land, "schoolBus", 2.52, 0.15, 0.59, -0.12)
+      shade(land, -0.94, -0.54, 1.95, 1.7)
+      shade(land, 0.87, -0.48, 2.19, 1.33).eulerAngles.y = -0.67
+      for item in AtlasLayout.station { prop(land, item) }
     case .farm:
-      cottage(add(land, SCNNode(), -0.72, 0, -0.38, 0.24), "fa5645")
-      toy(land, "orchard", 1.88, 0.96, -0.52)
+      shade(land, -0.72, -0.38, 2.37, 2.08)
+      shade(land, 1.13, -0.52, 1.53, 1.48)
+      for item in AtlasLayout.farm { prop(land, item) }
       for j in 0..<3 {
-        let x = 0.36 + Float(j) * 0.42
-        toy(land, "carrot", 0.85, x, 0.25)
+        let x = 0.35 + Float(j) * 0.48
+        toy(land, "carrot", 0.76, x, 0.46)
       }
     case .bonds:
-      toy(land, "chick", 1.96, 0, -0.38, -0.22)
-      for i in 0..<3 {
-        let x: Float = i == 0 ? -1.24 : (i == 1 ? 0.98 : 1.52)
-        SceneDecor.pebble(land, "ff5349", x, 0.32, 0.14, 0.33, 0.34, 0.32)
-        SceneDecor.pebble(land, "419751", x, 0.69, 0.14, 0.17, 0.08, 0.09)
+      shade(land, 0, -0.46, 1.77, 1.19)
+      animator.chick(prop(land, AtlasLayout.chick))
+      for item in AtlasLayout.apples {
+        shade(land, item.x, item.z, 0.73, 0.67)
+        prop(land, item)
       }
     case .patterns:
-      toy(land, "dino0", 2.18, 0, -0.47, -0.46)
+      shade(land, 0, -0.77, 2.17, 1.24)
+      animator.dino(toy(land, "dino0", 2.27, 0, -0.82, -0.46, 0.005))
       for i in 0..<5 {
         let x = Float(i - 2) * 0.61
         if i.isMultiple(of: 2) {
-          block(land, "8e71f7", x, 0.27, 0.69, 0.52, 0.52, 0.52)
+          block(land, "8e71f7", x, 0.212, 0.09, 0.42, 0.42, 0.42)
         } else {
-          SceneDecor.pebble(land, "ff9441", x, 0.28, 0.69, 0.28, 0.28, 0.28)
+          SceneDecor.pebble(land, "ff9441", x, 0.22, 0.09, 0.22, 0.22, 0.22)
         }
       }
     case .forest:
-      toy(land, "blueSpruce", 2.08, -1.07, -0.36)
-      toy(land, "orchard", 1.72, 1.11, -0.48)
-      toy(land, "bunny", 2.14, 0.08, 0.18, 0.19)
-    case .home:
-      cottage(add(land, SCNNode(), -0.46, 0, -0.27, -0.28), "488af5")
-      let tower = add(land, SCNNode(), 0.76, 0, -0.31)
-      disk(tower, "ffae3f", 0.72, 0.59, 0.59, 1.44)
-      disk(tower, "ff5543", 1.88, 0.78, 0.78, 0.94, 0.04)
-      block(tower, "305d77", 1e-3, 0.77, 0.55, 0.37, 0.55, 0.14)
-    case .kitchen:
-      disk(land, "fffcde", 0.1, 1.72, 1.61, 0.16)
-      for (i, name) in ["toast", "salad", "slice", "cheese", "toast"].enumerated() {
-        toy(land, name, 2.12, 0, -0.12, i % 2 == 0 ? 0.23 : -0.16, 0.18 + Float(i) * 0.22)
+      for tree in AtlasLayout.trees {
+        shade(land, tree.x, tree.z, 1.55, 1.3)
+        prop(land, tree)
       }
-      SceneDecor.pebble(land, "fa3a32", 0, 1.57, -0.12, 0.36, 0.36, 0.36)
+      let rabbit = AtlasLayout.bunny
+      animator.bunny(prop(land, rabbit), shade: shade(land, rabbit.x, rabbit.z, 1.42, 0.96))
+    case .home:
+      shade(land, -0.61, 0.02, 2.41, 2.14)
+      shade(land, 1.04, -0.05, 1.32, 1.25)
+      for item in AtlasLayout.home { prop(land, item) }
+    case .kitchen:
+      shade(land, 0, 0.02, 3, 3)
+      prop(land, AtlasProp("picnicStack", 0, 0.02, 0.86, 0.2))
     case .ocean:
-      toy(land, "sub", 3, -0.12, -0.47, 0.23)
-      toy(land, "fish", 0.9, -1.27, 0.9)
-      toy(land, "fish", 0.75, 1.39, 0.38)
+      shade(land, 0, -0.64, 3.22, 1.84)
+      prop(land, AtlasLayout.sub)
+      for (i, fish) in AtlasLayout.fish.enumerated() {
+        animator.fish(prop(land, fish), trailing: i == 1)
+      }
     case .shore: break
     }
   }
 
-  private func cottage(_ parent: SCNNode, _ color: String) {
-    block(parent, "ffedb9", 0, 0.62, 0, 1.72, 1.24, 1.36)
-    for sign: Float in [-1, 1] {
-      block(parent, color, sign * 0.49, 1.4, 0, 1.26, 0.23, 1.7).eulerAngles.z = -sign * 0.52
-      block(parent, "56c2e3", sign * 0.56, 0.75, 0.69, 0.34, 0.4, 0.1)
-    }
-    block(parent, "935338", 0, 0.41, 0.71, 0.44, 0.8, 0.13)
-    block(parent, "fff4d7", 0.54, 1.59, -0.28, 0.26, 0.68, 0.34)
+  private func flowers(_ parent: SCNNode, _ x: Float, _ z: Float, level: Float = 0) {
+    prop(parent, AtlasProp("daisyPatch", x, z, 0.88, x * 0.12, level))
   }
 
-  private func flowers(_ parent: SCNNode, _ x: Float, _ z: Float) {
-    for i in 0..<3 {
-      let dx = x + Float(i - 1) * 0.23
-      let dz = i == 1 ? z - 0.23 : z
-      SceneDecor.pebble(parent, "489849", dx, 0.08, dz, 0.16, 0.13, 0.17)
-      SceneDecor.pebble(parent, ["ff7e88", "ffcf22", "fff9ef"][i], dx, 0.23, dz, 0.13, 0.13, 0.13)
-    }
-  }
-
-  func customize(_ lots: [Int], _ rewards: Int) {
+  func customize(_ lots: [Int], _ rewards: Int, _ animator: AtlasAnimator) {
     for (i, p) in Chart.gardens.enumerated() where lots.indices.contains(i) && lots[i] > 0 {
-      let site = add(root, SCNNode(), Float(p.x), 0.04, Float(p.y))
-      disk(site, "b2e275", 0, 1.03, 0.89, 0.12)
+      let site = add(root, SCNNode(), Float(p.x), 0.064, Float(p.y))
+      if lots[i] != 6 {
+        disk(site, "79bf4f", -0.055, 1, 0.82, 0.052, 0.98)
+        disk(site, "bae773", -0.016, 0.98, 0.80, 0.032, 0.97)
+      }
       switch lots[i] {
       case 1:
-        toy(site, "orchard", 1.48, -0.3, 0)
-        toy(site, "blueSpruce", 1.16, 0.43, 0.15)
+        for tree in AtlasLayout.grove {
+          shade(site, tree.x, tree.z, 1.02, 0.91)
+          prop(site, tree)
+        }
       case 2:
-        let house = add(site, SCNNode(), 0, 0, 0, 0.28)
-        house.simdScale = SIMD3(repeating: 0.72)
-        cottage(house, "ff7437")
+        shade(site, 0, 0, 1.79, 1.52)
+        prop(site, AtlasLayout.littleHouse)
       case 3:
-        disk(site, "ffefb9", 0.62, 0.51, 0.51, 1.2, 0.7)
-        disk(site, "fe5749", 1.35, 0.51, 0.51, 0.45, 0.08)
-        for angle: Float in [-0.75, 0.82] {
-          block(site, "fffaf1", 0, 1.08, 0.52, 1.7, 0.18, 0.13).eulerAngles.z = angle
-        }
-        SceneDecor.pebble(site, "e27023", 0, 1.08, 0.63, 0.16, 0.16, 0.16)
+        shade(site, 0, 0, 1.45, 1.26)
+        prop(site, AtlasLayout.mill)
+        animator.windmill(prop(site, AtlasLayout.sails), index: i)
       case 4:
-        for j in -1...1 { flowers(site, Float(j) * 0.52, Float(j * j) * 0.28) }
+        shade(site, 0, 0, 1.73, 1.18)
+        for patch in AtlasLayout.flowerBed { prop(site, patch) }
       case 5:
-        for j in 0..<4 {
-          disk(site, j % 2 == 0 ? "f84844" : "fff9ed", 0.21 + Float(j) * 0.32, 0.41, 0.41, 0.32)
-        }
-        disk(site, "ffe44c", 1.49, 0.34, 0.34, 0.32)
-        disk(site, "eb413a", 1.79, 0.51, 0.51, 0.32, 0.08)
+        shade(site, 0, 0, 1.28, 1.14)
+        let tower = prop(site, AtlasLayout.beacon)
+        let lens = SceneDecor.pebble(tower, "ffc150", 0, 1.367, 0, 0.185, 0.142, 0.185)
+        animator.lantern(lens, index: i)
       case 6:
-        disk(site, "51ccef", 0.06, 0.91, 0.76, 0.05)
-        toy(site, "fish", 0.73, 0, 0.08, 0.31, 0.09)
+        site.position.y = -0.018
+        prop(site, AtlasLayout.pond)
+        animator.pond(prop(site, AtlasLayout.koi), index: i)
       default: break
       }
     }
     if rewards & 1 != 0 {
       for x: Float in [-0.88, 0.88] {
-        block(root, "ff5b3e", x, 0.75, 0.22, 0.2, 1.5, 0.22)
-        SceneDecor.pebble(root, "ffe149", x, 1.56, 0.22, 0.18, 0.18, 0.18)
+        block(root, "ff5b3e", x, 0.75, 0.82, 0.2, 1.5, 0.22)
+        SceneDecor.pebble(root, "ffe149", x, 1.56, 0.82, 0.18, 0.18, 0.18)
       }
-      block(root, "ff673a", 0, 1.28, 0.22, 2.32, 0.21, 0.27)
+      block(root, "ff673a", 0, 1.28, 0.82, 2.32, 0.21, 0.27)
     }
     if rewards & 2 != 0 {
+      // Give the harvest its own wooden shelf along the farm bridge.
+      for x: Float in [-0.65, 0.65] {
+        block(root, "a35f3d", x, -0.15, -5.86, 0.14, 0.92, 0.14)
+      }
+      block(root, "dd9140", 0, 0.32, -5.86, 1.94, 0.12, 0.59, 0.05)
       for j in 0..<4 {
-        toy(root, j % 2 == 0 ? "tomato" : "corn", 0.79, -3.72 + Float(j) * 0.65, -5.86)
+        toy(root, j % 2 == 0 ? "tomato" : "corn", 0.411, -0.69 + Float(j) * 0.46, -5.86, 0, 0.38)
       }
     }
-    if rewards & 4 != 0 { toy(root, "shoreBoat", 1.98, 10.45, 3.65, -0.48, -0.41) }
+    if rewards & 4 != 0 { toy(root, "shoreBoat", 1.56, 10.61, 4.77, -0.48, -0.41) }
   }
 }

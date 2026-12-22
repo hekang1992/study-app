@@ -24,6 +24,9 @@ swiftc -module-cache-path work/FarmModuleCache Island/WorkshopMotion.swift Islan
 work/WorkshopMotionTests
 run_suite RailBoard Rail
 run_suite IslandCircuit IslandCircuit
+run_suite AtlasMotion AtlasMotion
+swiftc -module-cache-path work/FarmModuleCache Island/AtlasLayout.swift Island/AtlasMotion.swift Tests/AtlasLayoutSamples.swift -o work/AtlasLayoutSamples
+work/AtlasLayoutSamples | python3 Tests/atlas_clearance.py
 run_suite CanalBoard Canal
 run_suite ForestLogic Forest
 python3 -B -m unittest discover -s Tests

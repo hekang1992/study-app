@@ -1028,3 +1028,108 @@ extension IslandExperience {
     check("第3行，第7列，已有轨道")
   }
 }
+
+extension IslandExperience {
+  func test46AtlasAnimals() {
+    // Tap the models themselves, including the near lane below the ocean sign.
+    for (title, fraction) in [
+      ("数的分解", 0.39), ("找规律", 0.38), ("森林学校", 0.35), ("海底世界", 0.9),
+    ] {
+      check(title)
+      item(title).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: fraction)).tap()
+      check("返回小岛")
+      press("返回小岛")
+    }
+    check("海底世界")
+    let fish = item("海底世界")
+    let before = fish.frame.midX
+    let start = fish.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+    start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: -90, dy: 0)))
+    XCTAssertFalse(item("返回小岛").exists)
+    XCTAssertLessThan(fish.frame.midX, before - 30)
+    press("地图回正")
+    XCTAssertEqual(fish.frame.midX, before, accuracy: 2)
+  }
+}
+
+extension IslandExperience {
+  func test47AtlasLandmarks() {
+    check("我的家园")
+    let house = item("我的家园")
+    let width = house.frame.width
+    capture("landmarks")
+    house.pinch(withScale: 2.1, velocity: 1.5)
+    XCTAssertGreaterThan(house.frame.width, width * 1.25)
+    capture("cottage")
+    press("地图回正")
+    XCTAssertEqual(house.frame.width, width, accuracy: 2)
+    for title in ["交通小镇", "阳光农场", "我的家园", "美味厨房"] {
+      check(title)
+      item(title).coordinate(withNormalizedOffset: CGVector(dx: 0.44, dy: 0.41)).tap()
+      check("返回小岛")
+      press("返回小岛")
+    }
+    press("建造")
+    press("第2块地")
+    press("建造小屋")
+    check("第2块地，小屋")
+    capture("lot")
+    press("撤销")
+    press("完成")
+    check("我的家园")
+  }
+}
+
+extension IslandExperience {
+  func test48WorkshopGallery() {
+    press("我的家园")
+    if item("作品库").exists { press("作品库") }
+    let groups = [
+      ("工程机械", ["挖掘机", "起重机", "自卸车", "推土机", "搅拌车"]),
+      ("海空交通", ["螺旋桨飞机", "直升机", "火箭", "潜水艇", "明轮船"]),
+      ("机械伙伴", ["机器人", "机械狗", "独角仙", "机械恐龙", "螃蟹"]),
+      ("游乐设施", ["风车", "摩天轮", "旋转木马", "旋转茶杯", "灯塔"]),
+    ]
+    for (group, names) in groups {
+      press(group)
+      for name in names {
+        press(name)
+        check("原型试车")
+        let photo = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        photo.name = "模型-" + name
+        photo.lifetime = .keepAlways
+        add(photo)
+        press("原型试车")
+        if item("装回零件").exists { press("装回零件") }
+        if item("补齐零件").exists { press("补齐零件") }
+        press("启动")
+        check("停止")
+        capture("运行-" + name)
+        press("停止")
+        press("作品库")
+      }
+    }
+    press("经典小车")
+    check("原型试车")
+    capture("模型-经典小车")
+    press("原型试车")
+    for label in ["装上马达", "装上齿轮", "装上小轮", "装上大轮"] {
+      if item(label).exists { press(label) }
+    }
+    press("启动")
+    check("停车")
+    capture("运行-经典小车")
+  }
+
+  func test49WorldGallery() {
+    check("我的家园")
+    capture("场景-小岛")
+    for title in ["交通小镇", "阳光农场", "数的分解", "找规律", "森林学校", "美味厨房", "海底世界"] {
+      press(title)
+      check("返回小岛")
+      capture("场景-" + title)
+      press("返回小岛")
+      check("我的家园")
+    }
+  }
+}

@@ -36,6 +36,24 @@ import Foundation
         precondition(parts[part.id].id == part.id && (part.size.min() ?? 0) > 0)
       }
     }
+    let changed = parts.filter { $0.legacyOrigin != nil }
+    precondition(!changed.isEmpty)
+    for part in changed {
+      let previous = part.legacyOrigin!
+      var old = ModuleBuild(-1)
+      var seat = PlacedPart(source: part.id, center: SIMD3(previous[0], previous[1], previous[2]))
+      old.place(seat, near: seat.center)
+      old.save(defaults)
+      let originalBytes = defaults.data(forKey: ModuleBuild.key(-1))
+      let migrated = ModuleBuild.load(-1, defaults)
+      precondition(migrated.pieces.first?.seated == true && migrated.pieces.first?.id == seat.id)
+      precondition(defaults.data(forKey: ModuleBuild.key(-1)) == originalBytes)
+      seat.center.x += 39
+      old.place(seat, near: seat.center)
+      old.save(defaults)
+      precondition(ModuleBuild.load(-1, defaults) == old)
+    }
+    print("PASS legacy sockets, unmodified free placements and read-only load", changed.count)
     var assembly = ModuleBuild(-1)
     let original = PlacedPart(source: 0, center: SIMD3(0, 90, 0), turns: 3, scale: 1.25)
     assembly.place(original, near: original.center)

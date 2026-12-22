@@ -2,6 +2,28 @@ import Foundation
 
 @main enum Checks {
   static func main() throws {
+    for id in [17, 18] {
+      for mask in 0..<16 {
+        for frame in 0...1200 {
+          let action = WorkshopAction(id, mask, Double(frame)/1200)
+          let seats = (0..<3).map { action.rideSeat($0) }
+          for i in seats.indices {
+            let p = seats[i], q = seats[(i + 1) % 3]
+            precondition(abs(p.bob) <= 9 && hypot(p.x, p.z) > 85.99)
+            precondition(hypot(p.x - q.x, p.z - q.z) > 148)
+            if frame == 0 || frame == 1200 { precondition(abs(p.bob) < 1e-6) }
+          }
+        }
+      }
+    }
+    print("PASS 32 ride variants, constant spacing, closed orbit and pony lift")
+    for frame in 0...1200 {
+      let time = Double(frame) / 1200
+      let robot = WorkshopAction(10, 0, time)
+      let beetle = WorkshopAction(12, 0, time)
+      precondition(robot.shoulder(0) >= 0.23 && robot.shoulder(1) <= -0.23)
+      if time <= 0.22 || time >= 0.89 { precondition(abs(beetle.beetleBank) < 0.00001) }
+    }
     let arrival = WorkshopAction(1, 0, WorkshopAction.marks(1)[0])
     precondition(arrival.travel - WorkshopAction(1, 0, 0).travel >= 12, "Arrival must visibly move")
     let raised = WorkshopAction(1, 0, WorkshopAction.marks(1)[1])

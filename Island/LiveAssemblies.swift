@@ -105,11 +105,25 @@ struct PatternSculpture: UIViewRepresentable {
       path.close()
       path.flatness = 0.002
       let geom = SCNShape(path: path, extrusionDepth: 0.11)
-      geom.chamferRadius = 0.022
+      geom.chamferRadius = 0.031
       geom.materials = [
         Models.coat(
           UIColor(toy: ["f33432", "ffc206", "1488f6", "23b469", "a34ae0", "ff7800"][bead.color]))
       ]
+      // The enamel face and slightly darker edge stay the same hue as the answer.
+      if let front = geom.firstMaterial, let edge = front.copy() as? SCNMaterial,
+        let pigment = front.diffuse.contents as? UIColor
+      {
+        var hue: CGFloat = 0
+        var saturation: CGFloat = 0
+        var value: CGFloat = 0
+        var alpha: CGFloat = 0
+        pigment.getHue(&hue, saturation: &saturation, brightness: &value, alpha: &alpha)
+        edge.diffuse.contents = UIColor(
+          hue: hue, saturation: saturation,
+          brightness: value * 0.78, alpha: alpha)
+        geom.materials = [front, front, edge, front, front]
+      }
       node.geometry = geom
       node.position.x = Float(Double(i) - Double(level.items.count - 1) * 0.5)
       node.eulerAngles.x = -0.12

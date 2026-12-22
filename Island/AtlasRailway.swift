@@ -2,8 +2,7 @@ import SceneKit
 import UIKit
 
 /// Attached to the atlas's existing world transform, including pinch and pan.
-/// The display link advances only the train, never the SwiftUI map or scenery.
-@MainActor final class AtlasRailway: NSObject {
+@MainActor final class AtlasRailway {
   private typealias Track = IslandCircuit
   private let line = SCNNode()
   private var cars = [SCNNode]()
@@ -11,15 +10,9 @@ import UIKit
   private var rods = [SCNNode]()
   private var links = [SCNNode]()
   private var steam = [SCNNode]()
-  private weak var view: ToyView?
-  private var clock: CADisplayLink?
-  private var previous: CFTimeInterval?
-  private var distance = 3.9
   private static let railTop = 0.244
 
   func mount(_ scene: ToyView) {
-    view = scene
-    scene.preferredFramesPerSecond = 60
     scene.content.addChildNode(line)
     line.addChildNode(trackBed())
     for i in Track.offsets.indices {
@@ -58,43 +51,14 @@ import UIKit
       puff.castsShadow = false
       steam.append(puff)
     }
-    draw()
   }
 
   func setRunning(_ running: Bool) {
     steam.forEach { $0.isHidden = !running }
-    if !running {
-      stop()
-      return
-    }
-    guard clock == nil else { return }
-    let link = CADisplayLink(target: self, selector: #selector(frame(_:)))
-    link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
-    link.add(to: .main, forMode: .common)
-    clock = link
   }
 
-  func stop() {
-    clock?.invalidate()
-    clock = nil
-    previous = nil
-  }
-
-  @objc private func frame(_ link: CADisplayLink) {
-    guard let view else {
-      stop()
-      return
-    }
-    defer { previous = link.timestamp }
-    guard view.window != nil, let previous else { return }
-    distance += min(0.08, max(0, link.timestamp - previous)) * Track.speed
-    draw()
-    view.setNeedsDisplay()
-  }
-
-  private func draw() {
-    SCNTransaction.begin()
-    SCNTransaction.disableActions = true
+  func draw(at time: Double) {
+    let distance = 3.9 + time * Track.speed
     var tail = SIMD2<Double>.zero
     for i in cars.indices {
       let pose = Track.car(i, distance: distance)
@@ -128,7 +92,6 @@ import UIKit
       puff.simdScale = SIMD3(repeating: Float(0.065 + 0.12 * t))
       puff.opacity = CGFloat(0.76 * (1 - t * t))
     }
-    SCNTransaction.commit()
   }
 
   // Continuous extruded strips meet exactly at the seam. Batch the static timber

@@ -221,3 +221,28 @@ struct WorkshopMove: Equatable {
     return from + (to - from) * x * x * (3 - 2 * x)
   }
 }
+
+extension WorkshopAction {
+  /// Three equally spaced seats, starting exactly at the authored rest pose.
+  func rideSeat(_ index: Int) -> (x: Double, z: Double, yaw: Double, bob: Double) {
+    let delta = 2 * cycle
+    let phase = Double(index - 1) * (2 * Double.pi / 3) + delta
+    let r = id == 17 ? 86.0 : 92.0
+    let turn = id == 17 ? delta : -cycle * (alt(index) ? 6 : 4)
+    let rise = 9 * sin(3 * delta + Double(index) * 2) * ramp(0, 0.12) * (1 - ramp(0.88, 1))
+    return (r * sin(phase), r * cos(phase), turn, id == 17 ? rise : 0)
+  }
+}
+
+extension WorkshopAction {
+  // The claw extends upwards in its rest frame. Sweep outwards from the
+  // shoulder so a raised claw stays clear of the rotating head.
+  func shoulder(_ index: Int) -> Double {
+    let side = index == 0 ? -1.0 : 1.0
+    let salute = ramp(0, 0.2) - ramp(0.26, 0.39) + ramp(0.73, 0.84) - ramp(0.95, 1)
+    let wave = salute * (0.35 + 0.14 * sin(42 * t + side))
+    let march = sin(travel / 14) * 0.16 * arc(0.35, 0.87)
+    return side * min(-0.23, -0.75 + wave + side * march)
+  }
+  var beetleBank: Double { 0.24 * sin(2 * t * .pi) * ramp(0.22, 0.31) * (1 - ramp(0.8, 0.89)) }
+}
