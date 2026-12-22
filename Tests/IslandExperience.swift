@@ -161,7 +161,16 @@ final class IslandExperience: XCTestCase {
   }
   func test10Workshop() throws {
     press("我的家园")
-    press("挑战第1关")
+    // On a repeated run the challenge button resumes the last saved stage.
+    press("挑战第")
+    if !item("第1关，选择关卡").exists {
+      let picker = app.buttons.matching(NSPredicate(format:"label ENDSWITH %@", "，选择关卡")).firstMatch
+      XCTAssertTrue(picker.waitForExistence(timeout:4))
+      picker.tap()
+      if item("1–10").exists { press("1–10") }
+      press("第1关")
+    }
+    check("第1关，选择关卡")
     capture("bench")
     for i in [2, 3, 5, 7] { press("零件\(i)，") }
     let start = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.55))
@@ -173,14 +182,12 @@ final class IslandExperience: XCTestCase {
     press("启动")
     check("下一关")
     capture("moving")
-    RunLoop.current.run(until: Date().addingTimeInterval(3.5))
-    capture("scoop")
-    RunLoop.current.run(until: Date().addingTimeInterval(2.2))
-    capture("dump")
-    press("手动操作")
     press("挖起沙土")
-    capture("manual")
-    press("自动试运行")
+    check("倒出沙土")
+    capture("scoop")
+    item("向右").press(forDuration: 1.4)
+    press("倒出沙土")
+    capture("dump")
     press("下一关")
     check("第2关，选择")
     check("零件1，")
@@ -227,12 +234,12 @@ extension IslandExperience {
     press("启动")
     check("停止")
     capture("runway")
-    RunLoop.current.run(until: Date().addingTimeInterval(4.7))
+    press("起飞")
+    check("降落")
+    item("向右").press(forDuration: 0.9)
     capture("skies")
-    press("暂停试运行")
-    check("继续试运行")
-    press("重新试运行")
-    check("暂停试运行")
+    press("降落")
+    press("重新开始")
     press("停止")
     check("启动")
   }
@@ -972,17 +979,11 @@ extension IslandExperience {
     press("返回零件库")
     press("原型试车")
     press("启动")
-    press("暂停试运行")
-    let slider = app.sliders["动作进度"]
-    slider.adjust(toNormalizedSliderPosition: 0.68)
-    check("继续试运行")
-    press("继续试运行")
-    check("暂停试运行")
-    press("手动操作")
-    press("升起吊钩")
-    press("自动试运行")
-    press("重新试运行")
-    check("暂停试运行")
+    press("吊起货物")
+    check("放下货物")
+    item("向右").press(forDuration: 1.6)
+    press("放下货物")
+    press("重新开始")
   }
   func test44StoryLever() {
     press("故事")
@@ -1104,7 +1105,7 @@ extension IslandExperience {
         if item("补齐零件").exists { press("补齐零件") }
         press("启动")
         check("停止")
-        capture("运行-" + name)
+        tryDrive(name)
         press("停止")
         press("作品库")
       }
@@ -1118,7 +1119,11 @@ extension IslandExperience {
     }
     press("启动")
     check("停车")
+    press("加速")
+    press("刹车")
+    press("慢慢开")
     capture("运行-经典小车")
+    press("停车")
   }
 
   func test49WorldGallery() {
@@ -1131,5 +1136,180 @@ extension IslandExperience {
       press("返回小岛")
       check("我的家园")
     }
+  }
+}
+
+extension IslandExperience {
+  func test50CargoHarbor() {
+    press("我的家园")
+    press("港口起重机")
+    press("码头选关")
+    press("1–20")
+    press("码头第1关")
+    press("本关重来")
+    capture("dockFirst")
+    let buffer = app.buttons["dock-2"]
+    let star = app.buttons["dock-1"]
+    let heart = app.buttons["dock-0"]
+    buffer.tap()
+    heart.tap()
+    check("这里满了")
+    star.tap()
+    check("下一关")
+    capture("dockWin")
+    press("本关重来")
+    buffer.press(forDuration: 0.12, thenDragTo: star)
+    check("下一关")
+    press("下一关")
+    press("本关重来")
+    press("提示")
+    capture("dockHint")
+    press("码头选关")
+    press("41–60")
+    press("码头第41关")
+    press("本关重来")
+    check("菱形码头")
+    capture("dockFour")
+    let temp = app.buttons["dock-4"]
+    let source = app.buttons["dock-1"]
+    let previous = temp.label
+    temp.tap()
+    source.tap()
+    check("撤销吊运")
+    XCTAssertTrue(app.buttons["撤销吊运"].wait(for: \.isEnabled, toEqual: true, timeout: 5))
+    XCTAssertNotEqual(temp.label, previous)
+    let after = temp.label
+    press("作品库")
+    press("港口起重机")
+    XCTAssertEqual(temp.label, after)
+    press("撤销吊运")
+    XCTAssertEqual(temp.label, previous)
+    press("码头选关")
+    press("81–100")
+    press("码头第100关")
+    capture("dockLast")
+  }
+}
+
+extension IslandExperience {
+  func test51SeaAir() {
+    press("我的家园")
+    if item("作品库").exists { press("作品库") }
+    press("海空交通")
+    capture("海空全览")
+    for name in ["螺旋桨飞机", "直升机", "火箭", "潜水艇", "明轮船"] {
+      press(name)
+      check("原型试车")
+      capture("模型-" + name)
+      press("展示")
+      capture("旋转-" + name)
+      press("继续搭")
+      press("原型试车")
+      if item("装回零件").exists { press("装回零件") }
+      if item("补齐零件").exists { press("补齐零件") }
+      press("启动")
+      check("停止")
+      tryDrive(name)
+      press("停止")
+      press("作品库")
+    }
+  }
+}
+
+extension IslandExperience {
+  func test52NewModels() {
+    press("我的家园")
+    if item("作品库").exists { press("作品库") }
+    for (tab, names) in [
+      ("工程机械", ["挖掘机", "起重机", "自卸车", "推土机", "搅拌车", "压路机", "叉车", "清扫车", "登高车", "隧道钻机"]),
+      ("海空交通", ["螺旋桨飞机", "直升机", "火箭", "潜水艇", "明轮船", "热气球", "飞艇", "四旋翼无人机", "帆船", "气垫船"]),
+    ] {
+      press(tab)
+      for name in names {
+        check(name)
+        XCTAssertTrue(item(name).isHittable, name)
+      }
+      capture("目录-" + tab)
+      for name in names.suffix(5) {
+        press(name)
+        check("原型试车")
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 3))
+        press("全部拆下")
+        press("恢复原样")
+        check(name + "搭好了")
+        press("原型试车")
+        if item("装回零件").exists { press("装回零件") }
+        if item("补齐零件").exists { press("补齐零件") }
+        press("清空零件，全部拆解")
+        press("装回零件")
+        press("启动")
+        check("停止")
+        tryDrive(name)
+        press("停止")
+        press("作品库")
+      }
+    }
+  }
+}
+
+extension IslandExperience {
+  private func waitForToolChange(_ button: XCUIElement, _ before: String) -> Bool {
+    let different = NSPredicate(format: "label != %@", before)
+    let signal = XCTNSPredicateExpectation(predicate: different, object: button)
+    return XCTWaiter.wait(for: [signal], timeout: 3) == .completed
+  }
+  private func tryDrive(_ name: String) {
+    let tool = app.buttons["workshop.tool"]
+    XCTAssertTrue(tool.waitForExistence(timeout: 4), name)
+    XCTAssertFalse(app.sliders["动作进度"].exists)
+    let before = tool.label
+    tool.tap()
+    if name == "机械狗" {
+      let landed = XCTNSPredicateExpectation(
+        predicate: NSPredicate(format: "value == %@", "已跳1次"), object: tool)
+      XCTAssertEqual(XCTWaiter.wait(for: [landed], timeout: 4), .completed)
+      XCTAssertEqual(tool.label, before)
+    } else {
+      XCTAssertTrue(waitForToolChange(tool, before), name)
+    }
+    check("向右")
+    item("向右").press(forDuration: 0.65)
+    capture("操控-" + name)
+    tool.tap()
+    press("重新开始")
+    check(before)
+  }
+}
+
+extension IslandExperience {
+  func test53HandsOn() {
+    press("我的家园")
+    if item("作品库").exists { press("作品库") }
+    press("工程机械")
+    press("叉车")
+    press("原型试车")
+    if item("装回零件").exists { press("装回零件") }
+    if item("补齐零件").exists { press("补齐零件") }
+    press("启动")
+    check("举起货叉")
+    let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+    let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.34))
+    capture("操控台-起点")
+    center.press(forDuration: 0.15, thenDragTo: high)
+    capture("操控台-举起")
+    check("放下货叉")
+    center.press(
+      forDuration: 0.12,
+      thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.55)))
+    check("放下货叉")
+    capture("操控台-移动")
+    press("放下货叉")
+    check("举起货叉")
+    press("切换视角")
+    capture("操控台-转向")
+    press("重新开始")
+    check("举起货叉")
+    press("停止")
+    check("启动")
   }
 }

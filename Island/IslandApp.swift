@@ -66,6 +66,7 @@ enum Place: Int, CaseIterable, Identifiable {
   var parents = false
   var picking = false
   var buildingChallenge = false
+  var inHarbor = false
   var progress = IslandProgress.load()
   var journal = IslandJournal.load()
   var atlas = true
@@ -116,6 +117,7 @@ enum Place: Int, CaseIterable, Identifiable {
 
   var roundID = 0
   var prompt: String {
+    if inHarbor { return "港口起重机 · 货箱归位" }
     if let job { return job.prompt }
     switch place {
     case .ocean where stage >= 5: return "接小鱼回港，蓝箭头多推一格"
@@ -128,12 +130,13 @@ enum Place: Int, CaseIterable, Identifiable {
     }
   }
   var explanation: String {
+    if inHarbor { return "先点一堆货箱，再点要放的地方。一次只能搬最上面一箱。条纹台可以暂放，最后把货箱送到图案一样的码头。" }
     if let job { return job.prompt }
     if place == .ocean && stage >= 5 { return place.help + "遇到蓝色箭头，洋流会顺着箭头再推一格。" }
     if place == .home && !buildingChallenge { return place.help }
     guard stage >= 60 else { return place.help }
     switch place {
-    case .home: return prompt + "。装好后按启动，想再看一遍就点重播。"
+    case .home: return prompt + "。装好后按启动。左右拖动模型，点它试试。"
     default: return place.help
     }
   }
@@ -204,6 +207,7 @@ enum Place: Int, CaseIterable, Identifiable {
     message = ""
     IslandAudio.shared.stop()
     roundID = 0
+    inHarbor = false
     buildingChallenge = false
     job = nil
     tale = nil

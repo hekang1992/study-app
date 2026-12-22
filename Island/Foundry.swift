@@ -27,7 +27,7 @@ struct BuilderView: UIViewRepresentable {
 }
 
 @MainActor final class FoundryView: SCNView {
-  private var contacts: [(SCNNode, FootProfile)] = []
+  var contacts: [(SCNNode, FootProfile)] = []
   let model: SCNNode
   let world = SCNNode(), lens = SCNNode()
   let id: Int, show: Bool
@@ -60,8 +60,8 @@ struct BuilderView: UIViewRepresentable {
     if enamel.isEmpty {
       // Match the named Blender coatings, leaving glass, tyres, joints and chrome intact.
       let groups = [
-        ["ffb522", "ff693a", "f5a654", "9964ed"], ["ed4038", "ec5487", "79c732", "169960"],
-        ["009595", "0dbaba", "ffda50", "fa8072"],
+        ["ffb522", "ff693a", "f5a654", "9964ed", "ff991c"], ["ed4038", "ec5487", "79c732", "169960", "fc4b45"],
+        ["009595", "0dbaba", "ffda50", "fa8072", "00aa99", "197bca"],
       ]
       model.enumerateChildNodes { node, _ in
         guard let material = node.geometry?.firstMaterial,
@@ -244,6 +244,11 @@ struct BuilderView: UIViewRepresentable {
     func z(_ i: Int, _ angle: Double) { part(i)?.eulerAngles.z = Float(angle) }
     func x(_ i: Int, _ angle: Double) { part(i)?.eulerAngles.x = Float(angle) }
     func y(_ i: Int, _ angle: Double) { part(i)?.eulerAngles.y = Float(angle) }
+    if (5...9).contains(id) && !show && hideVacancies {
+      pitch = 0.28
+      turn = yaw + 0.39
+      span = id==5 ? 284 : 263
+    }
     if id < 5 {
       if show { turn = yaw }
       for i in 0...1 { z(i, -walk / 33) }
@@ -252,6 +257,27 @@ struct BuilderView: UIViewRepresentable {
         span = 327
       }
       part(2)?.opacity = slots[2] == nil ? 0.16 : CGFloat(0.86 + 0.14 * cos(57 * t))
+    }
+    if id >= 20 {
+      let view = id == 24 ? -0.74 : id == 29 ? 0.69 : -0.31
+      turn = yaw + view
+      pitch = id == 27 ? 0.48 : 0.23
+      cameraY = [25, 28].contains(id) ? 112 : id == 27 ? 72 : 96
+      span = show ? 334 : 278
+      if show {
+        cameraX = travel * 0.76
+        cameraY += fly * 0.78
+        if id == 23 { cameraY += 11 + a.stroke * 0.5; span = 364 + a.stroke * 1.18 }
+        if id == 24 { cameraX += 25; span = 365 }
+        if id == 25 { span = 365; cameraY += fly * 0.22 }
+        if id == 27 { span = 402 }
+        if bounds.width > 0 { span = max(span, 494 * Double(bounds.height / bounds.width)) }
+      } else if id == 27 { span = 315 }
+      if id <= 24 {
+        let distance = walk - WorkshopAction(id, mask, 0).travel
+        z(0, -distance / 30)
+        z(1, -distance / (id == 20 ? 44 : 30))
+      }
     }
     switch id {
     case 0:
@@ -340,7 +366,7 @@ struct BuilderView: UIViewRepresentable {
         z(i, (i == 1 ? 1 : -1) * q)
       }
     case 8:
-      part(0)?.position.y = Float(151 - 24 * a.ramp(0.16, 0.38))
+      part(0)?.position.y = Float(151 - 16 * a.ramp(0.16, 0.38))
       x(1, spin * 2 + t * 25)
       z(2, 0.22 * sin(t * 13))
       if show {
@@ -350,7 +376,7 @@ struct BuilderView: UIViewRepresentable {
         roll = -0.23 * a.arc(0.14, 0.56) + 0.11 * a.arc(0.52, 1)
       }
     case 9:
-      z(0, -(walk + 168) / 43)
+      z(0, -(walk + 168) / 40)
       z(2, 0.125 * sin(t * 26))
       if show {
         cameraX = travel * 0.55
@@ -446,6 +472,41 @@ struct BuilderView: UIViewRepresentable {
         part(i)?.position.y = Float(36 + sin(22 * t + Double(i) * 2) * 5)
         z(i, 0.14 * sin(t * 21 + Double(i)))
       }
+    case 21:
+      part(2)?.position.y = Float(9 + a.stroke)
+      part(3)?.position.y = Float(16 + a.stroke)
+    case 22:
+      for brush in joints["Broom"] ?? [] {
+        brush.eulerAngles.y = Float(11 * a.propellerTurn) * (brush.position.z > 0 ? 1 : -1)
+      }
+    case 23:
+      for ram in joints["Ram"] ?? [] { ram.scale.y = Float(1 + a.stroke / 10) }
+      part(3)?.position.y = Float(165 + a.stroke)
+    case 24:
+      for shaft in joints["Slide"] ?? [] {
+        shaft.scale.x = Float(a.shaftScale)
+        shaft.position.x = Float(a.shaftOffset)
+      }
+      part(3)?.position.x = Float(121 + a.stroke)
+      x(3, a.propellerTurn * 6)
+    case 25:
+      one("Fire")?.scale.y = Float(0.25 + (0.62 + 0.1 * sin(64 * t)) * (a.ramp(0, 0.15) - a.ramp(0.6, 0.78)))
+      y(3, 0.19 * sin(t * 33))
+      roll = 0.042 * sin(t * 12) * a.arc(0.2, 0.93)
+    case 26:
+      x(0, 12 * a.propellerTurn)
+      roll = 0.044 * sin(2 * .pi * t)
+    case 27:
+      for i in 0..<4 { y(i, (i == 0 || i == 3 ? 1 : -1) * a.propellerTurn * 19) }
+      roll = -0.105 * a.arc(0.43, 0.76)
+    case 28:
+      y(1, a.sailAngle)
+      y(2, -0.65 * a.sailAngle)
+      y(3, 0.13 * sin(28 * t))
+      roll = 0.035 * sin(13 * t)
+    case 29:
+      x(0, -14 * a.propellerTurn)
+      roll = 0.032 * sin(19 * t) * a.arc(0.28, 0.9)
     default: break
     }
     if show {

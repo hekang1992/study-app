@@ -27,6 +27,7 @@ final class SampleAngle {
 }
 
 struct ModuleStage: UIViewRepresentable {
+  var freeMovement = false
   var blueprint: Int? = nil
   var target: Int? = nil
   var suggestion: PlacedPart? = nil
@@ -52,6 +53,10 @@ struct ModuleStage: UIViewRepresentable {
   private var state: ModuleStage?
   private var angle: Float = 0.16, pitch: Float = 0.18
   private var dragged: PlacedPart?
+  private var dropPreview: SCNNode?
+  private var lastPreview: CFTimeInterval = 0
+  private var wasSnapping = false
+  private let feedback = UISelectionFeedbackGenerator()
   private var reviewing = false
   private var hintStroke: CGPath?
   private var oldSize = CGSize.zero
@@ -81,6 +86,10 @@ struct ModuleStage: UIViewRepresentable {
     tap.require(toFail: pan)
     addGestureRecognizer(tap)
     addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(zoom(_:))))
+    let home = UITapGestureRecognizer(target: self, action: #selector(resetCamera))
+    home.numberOfTouchesRequired = 2
+    home.numberOfTapsRequired = 2
+    addGestureRecognizer(home)
   }
   required init?(coder: NSCoder) { fatalError() }
   override func layoutSubviews() {
@@ -101,6 +110,10 @@ struct ModuleStage: UIViewRepresentable {
       previous == nil || geometryChanged || focusChanged || previous?.selected != change.selected
         || reviewing != change.display || change.sample?.yaw != previous?.sample?.yaw
     else { return }
+    if previous == nil && change.sample == nil && ((5...9).contains(change.draft.kit) || change.draft.kit >= 21) {
+      angle = change.draft.kit == 30 ? 0.69 : change.draft.kit == 25 ? -0.74 : 0.39
+      pitch = change.draft.kit == 28 ? 0.48 : 0.28
+    }
     if let sample = change.sample {
       angle = sample.yaw
       pitch = sample.pitch
@@ -302,7 +315,32 @@ struct ModuleStage: UIViewRepresentable {
     let pivot = hub.simdPivot.columns.3
     return SIMD3<Double>(SIMD3(pivot.x, pivot.y, pivot.z) + lens.simdOrientation.act(offset))
   }
+  @objc private func resetCamera() {
+    guard dragged == nil else { return }
+    factor = 1
+    let fleet = state.map { ((5...9).contains($0.draft.kit) || $0.draft.kit >= 21) && $0.sample == nil } ?? false
+    let kit = state?.draft.kit
+    angle = fleet ? (kit == 30 ? 0.69 : kit == 25 ? -0.74 : 0.39) : (state?.sample == nil ? 0.16 : 0.23)
+    pitch = fleet ? (kit == 28 ? 0.48 : 0.28) : 0.18
+    state?.sample?.reset()
+    frameCamera()
+  }
   private func key(at point: CGPoint) -> UUID? {
+    if let exact = directHit(point) { return exact }
+    // Enlarge the touch target for slender rods and handles, but never
+    // select an arbitrary neighbour in a gap between two different parts.
+    var candidate: UUID?
+    for d in [
+      CGPoint(x: 10, y: 0), CGPoint(x: -10, y: 0), CGPoint(x: 0, y: 10), CGPoint(x: 0, y: -10),
+    ] {
+      if let nearby = directHit(CGPoint(x: point.x + d.x, y: point.y + d.y)) {
+        if let candidate, candidate != nearby { return nil }
+        candidate = nearby
+      }
+    }
+    return candidate
+  }
+  private func directHit(_ point: CGPoint) -> UUID? {
     var n = hitTest(point, options: [.ignoreHiddenNodes: true, .categoryBitMask: 1]).first?.node
     while let current = n, current !== hub {
       if let key = blocks.first(where: { $0.value === current })?.key { return key }
@@ -332,6 +370,46 @@ struct ModuleStage: UIViewRepresentable {
     let p = g.location(in: self)
     if touchesHint(p), let install = state.install { install() } else { state.pick(key(at: p)) }
   }
+  private func previewDrop(
+    _ item: PlacedPart, _ target: SIMD3<Double>, _ state: ModuleStage, _ node: SCNNode
+  ) {
+    // Keep the moving piece at touch rate, and limit the more expensive
+    // neighbour search on large constructions. The same solver handles release.
+    let now = CACurrentMediaTime()
+    let interval = state.draft.pieces.count < 36 ? 1.0 / 30 : 1.0 / 12
+    guard now - lastPreview >= interval else { return }
+    lastPreview = now
+    var plan = state.draft
+    plan.place(item, near: target, allowLoose: true)
+    guard let position = plan.pieces.first(where: { $0.id == item.id })?.center else { return }
+    let snapping = simd_distance(position, target) > 0.8
+    if snapping && !wasSnapping { feedback.selectionChanged() }
+    wasSnapping = snapping
+    if !snapping {
+      dropPreview?.isHidden = true
+      return
+    }
+    if dropPreview == nil {
+      let ghost = node.clone()
+      ghost.removeAllActions()
+      ghost.opacity = 0.64
+      let mat = SCNMaterial()
+      mat.lightingModel = .lambert
+      mat.diffuse.contents = UIColor(toy: "21bca9")
+      mat.writesToDepthBuffer = false
+      ghost.enumerateChildNodes { part, _ in
+        guard let g = part.geometry?.copy() as? SCNGeometry else { return }
+        g.materials = [mat]
+        part.geometry = g
+        part.categoryBitMask = 4
+        part.castsShadow = false
+      }
+      hub.addChildNode(ghost)
+      dropPreview = ghost
+    }
+    dropPreview?.isHidden = false
+    dropPreview?.simdPosition = SIMD3<Float>(position)
+  }
   @objc private func panScene(_ g: UIPanGestureRecognizer) {
     guard let state else { return }
     if g.state == .began {
@@ -348,7 +426,12 @@ struct ModuleStage: UIViewRepresentable {
         state.sample == nil && state.suggestion == nil && state.blueprint == nil
         ? key(at: start) : nil
       dragged = reviewing ? nil : state.draft.pieces.first { $0.id == id && !$0.part.isRig }
-      if let dragged { state.pick(dragged.id) }
+      if let dragged {
+        lastPreview = 0
+        wasSnapping = false
+        feedback.prepare()
+        state.pick(dragged.id)
+      }
     }
     let d = g.translation(in: self)
     if let dragged {
@@ -356,11 +439,15 @@ struct ModuleStage: UIViewRepresentable {
       let delta = lens.simdOrientation.act(SIMD3(Float(d.x), -Float(d.y), 0) * scale)
       let target = dragged.center + SIMD3<Double>(delta)
       guard let node = blocks[dragged.id] else { return }
-      // Move the preview in the camera plane; solve neighbours only on release.
+      SCNTransaction.begin()
+      SCNTransaction.disableActions = true
+      defer { SCNTransaction.commit() }
       // Freeze draft transforms until the drop is committed, including cancelled gestures.
       let finished = g.state == .ended || g.state == .cancelled || g.state == .failed
       if finished {
         self.dragged = nil
+        dropPreview?.removeFromParentNode()
+        dropPreview = nil
         node.opacity = 1
         node.simdPosition = SIMD3<Float>(dragged.center)
         if g.state == .ended && bounds.contains(g.location(in: self)) {
@@ -369,6 +456,11 @@ struct ModuleStage: UIViewRepresentable {
       } else {
         node.opacity = 0.72
         node.simdPosition = SIMD3<Float>(target)
+        if state.freeMovement && bounds.contains(g.location(in: self)) {
+          previewDrop(dragged, target, state, node)
+        } else {
+          dropPreview?.isHidden = true
+        }
       }
       setNeedsDisplay()
     } else {

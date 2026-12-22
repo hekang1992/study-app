@@ -43,7 +43,7 @@ struct ModuleStudio: View {
     _preview = State(initialValue: saved.hookRepair)
   }
   private func title(_ i: Int) -> String {
-    i < 0 ? "空白作品" : i == 20 ? "经典小车" : KitModel.all[i].name
+    i < 0 ? "空白作品" : i == 20 ? "经典小车" : KitModel.all[TemplateID.model(i)].name
   }
   private var current: PlacedPart? { draft.pieces.first { $0.id == selection } }
   private var guide: AssemblyGuide { AssemblyGuide(library: library, draft: draft) }
@@ -61,11 +61,15 @@ struct ModuleStudio: View {
     guard preview == nil, let goal else { return nil }
     return draft.alignmentPreview(for: goal)
   }
-  private func canRelease(at point: CGPoint) -> Bool {
+  private func canRelease(at point: CGPoint, dragUnit: CGFloat) -> Bool {
     guard stageFrame.contains(point) else { return false }
     guard let pin = projection.point else { return false }
     let distance = hypot(point.x - stageFrame.minX - pin.x, point.y - stageFrame.minY - pin.y)
-    if distance <= max(49, min(94, stageFrame.height * 0.30)) { return true }
+    // The dragged thumbnail sits above the finger. Accept either centre.
+    let visualCenter = hypot(
+      point.x - stageFrame.minX - pin.x, point.y - stageFrame.minY - pin.y - 34 * dragUnit)
+    let radius = max(42, min(74, stageFrame.height * 0.19))
+    if min(distance, visualCenter) <= radius { return true }
     return projection.canvas?.touchesHint(
       CGPoint(x: point.x - stageFrame.minX, y: point.y - stageFrame.minY)) == true
   }
@@ -235,6 +239,7 @@ struct ModuleStudio: View {
                   }
                 }
                 ModuleStage(
+                  freeMovement: !guided,
                   blueprint: showingGuide ? library : nil,
                   target: goal?.id, suggestion: preview?.action == .blocked ? nil : preview?.block,
                   projection: projection,
@@ -409,7 +414,7 @@ struct ModuleStudio: View {
           }
           ScrollView {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4)) {
-              ForEach(0..<21, id: \.self) { k in
+              ForEach(AssemblyGuide.sequences.indices, id: \.self) { k in
                 Button {
                   library = k
                   picker = false
@@ -419,7 +424,7 @@ struct ModuleStudio: View {
                     if k == 20 {
                       Image(systemName: "car.fill").font(.title).frame(height: 58)
                     } else {
-                      Image("poster" + String(k)).resizable().scaledToFit().frame(height: 58)
+                      Image("poster" + String(TemplateID.model(k))).resizable().scaledToFit().frame(height: 58)
                     }
                     Text(title(k)).font(.headline)
                   }.frame(maxWidth: .infinity).padding(5).background(
@@ -531,7 +536,7 @@ struct ModuleStudio: View {
             }
             guard trayDrag == part.id else { return }
             pointer.location = v.location
-            let ready = canRelease(at: v.location)
+            let ready = canRelease(at: v.location, dragUnit: s)
             if ready != signal.ready {
               signal.ready = ready
               if ready && aiming && !play.muted { IslandAudio.shared.play("wood") }
@@ -544,7 +549,7 @@ struct ModuleStudio: View {
             }
             guard trayDrag == part.id else { return }
             if preview?.action == .blocked || preview?.requestedLoad != nil { return }
-            if canRelease(at: v.location) {
+            if canRelease(at: v.location, dragUnit: s) {
               if preview != nil { confirmPreview() } else { insert(part) }
             } else if !aiming && !showingGuide && !part.isRig && preview?.action == .nearby
               && stageFrame.contains(v.location)

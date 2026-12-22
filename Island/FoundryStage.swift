@@ -42,12 +42,13 @@ extension FoundryView {
     world.addChildNode(batch)
   }
   func designStage() {
-    let wet = [8, 9, 19].contains(id)
+    let wet = [8, 9, 19, 28, 29].contains(id)
     let dusk = id == 19 || id == 7
-    let meadow = id >= 10 && id != 14 && id != 19
+    let meadow = (10...18).contains(id) && id != 14
     let ground = wet ? "31b6d4" : meadow ? "a4d769" : "f4c785"
-    let groundY: Double = id == 8 ? -123 : wet ? 38 : 0
-    let top = id <= 5 ? -3.0 : groundY
+    let groundY: Double = id == 28 ? 24 : id == 29 ? 12 : id == 8 ? -123 : wet ? 38 : 0
+    let road = id < 5 || (20...24).contains(id)
+    let top = road || id == 5 ? -3.0 : groundY
     // Separate the subgrade, road surface, shoulders and paint in depth.
     block(id == 5 ? "88c773" : ground, 420, top - 18, 40, 2350, 36, 680)
 
@@ -74,7 +75,7 @@ extension FoundryView {
         }
       }
     }
-    if id < 5 {
+    if road {
       block("a26741", 0, -7, 0, 1060, 10, 211)
       block("d69752", 0, -4, 0, 1050, 8, 190)
       for side in [-1.0, 1] { block("ffdc8b", 0, 0.45, side * 90, 1040, 0.8, 5, 0) }
@@ -239,7 +240,8 @@ extension FoundryView {
       case 4: c = "a6acaf"
       case 5, 6, 12: c = "eed2a5"
       case 7: c = i % 2 == 0 ? "ff6e18" : "ffe666"
-      case 8, 9, 19: c = "edfffd"
+      case 22: c = ["db5a22", "e69119", "65862a"][i % 3]
+      case 8, 9, 19, 28, 29: c = "edfffd"
       default: c = ["fff1c6", "ff7282", "ffb221", "68cfca"][i % 4]
       }
       bits.append(pebble(c, 0, 0, 0, 1, 1, 1))
@@ -360,6 +362,18 @@ extension FoundryView {
         v = SCNVector3(a.travel - 57 - 136 * u, 38 + 19 * sin(u * .pi), 77 * dy)
         if i % 3 == 0 { v = SCNVector3(a.travel - 19 - 66 * u, 192 + u * 70, dy * 15) }
         size *= 1 - u
+      case 22:
+        let leaf = 67 + dx * 152
+        let swept = max(0, min(1, (a.travel + 130 - leaf) / 26))
+        v = SCNVector3(leaf - swept * 8, 3 + 9 * sin(swept * .pi), (i % 2 == 0 ? 1.0 : -1.0) * (42 + dy * 14) * (1 - swept))
+        size = 4 * (1 - swept)
+      case 25, 26, 27:
+        v = SCNVector3(a.travel + 108 * dx, 4 + 14 * u, dy * 72)
+        size = 3 * (1 - u) * max(0, 1 - a.lift / 64) * a.arc(0.05, 0.95)
+      case 28, 29:
+        let level = id == 28 ? 24.0 : 12.0
+        v = SCNVector3(a.travel - 145 - 102 * u, level + 3 + 11 * sin(u * .pi), dy * (40 + 41 * u))
+        size = 6 * (1 - u) * a.arc(0.16, 0.98)
       case 15:
         v = SCNVector3(-355 + 720 * u, 102 + dx * 82 + 34 * sin(t * 9), dy * 88)
         size = 3

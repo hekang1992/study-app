@@ -8,13 +8,14 @@ struct KitPiece: Decodable {
 
 struct KitModel: Identifiable, Decodable {
   let id: Int
+  static func category(_ id: Int) -> Int { id < 20 ? id / 5 : (id - 20) / 5 }
   let name, action: String
   let parts: [KitPiece]
   static let all: [KitModel] = {
     guard let url = Bundle.main.url(forResource: "Workshop", withExtension: "json"),
       let data = try? Data(contentsOf: url),
       let kits = try? JSONDecoder().decode([KitModel].self, from: data),
-      kits.count == 20,
+      kits.count == 30,
       kits.enumerated().allSatisfy({ $0.offset == $0.element.id && $0.element.parts.count == 8 })
     else { return [] }
     return kits

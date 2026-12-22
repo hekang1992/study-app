@@ -308,6 +308,6 @@ struct FreeBench: View {
     let fresh = book.record(model.id)
     if fresh { play.recordFreePlay() }
     started = Date()
-    play.tell(model.action, sound: fresh ? "chime" : "gear")
+    IslandAudio.shared.play(fresh ? "chime" : "gear")
   }
 }

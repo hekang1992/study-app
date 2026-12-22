@@ -3,7 +3,7 @@ import json
 from PIL import Image
 root=Path('Island')
 models=json.loads((root/'Workshop.json').read_text())
-assert len(models)==len({m['name'] for m in models})==20
+assert len(models)==len({m['name'] for m in models})==30
 heads=set()
 for n,m in enumerate(models):
  def asset(name):
@@ -19,5 +19,5 @@ for n,m in enumerate(models):
   for v in (a,b):
    assert abs(v['x'])+v['w']/2<225 and abs(v['y'])+v['h']/2<120,(n,v)
  assert asset('poster'+str(n))
-assert len(heads)==20
-print('PASS 20 distinct bodies, 160 part choices, 20 thumbnails, bounds and variant check')
+assert len(heads)==30
+print('PASS 30 distinct bodies, 240 part choices, 30 thumbnails, bounds and variant check')

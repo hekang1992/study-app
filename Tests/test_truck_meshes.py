@@ -21,9 +21,9 @@ def points(lib, node, origin):
 class WorkshopGeometry(unittest.TestCase):
     def test_sockets_match_running_models(self):
         parts = json.loads((APP / 'ModuleList.json').read_text())
-        for kit in range(21):
+        for kit in range(31):
             with self.subTest(kit=kit):
-                name = 'Classic' if kit == 20 else f'Forge{kit}'
+                name = 'Classic' if kit == 20 else f'Forge{kit if kit<20 else kit-1}'
                 forge = json.loads((APP / f'{name}.json').read_text())
                 loose = json.loads((APP / f'Loose{kit}.json').read_text())
                 reference = np.vstack(list(points(forge, forge['models'][name], 0)))
@@ -42,7 +42,7 @@ class WorkshopGeometry(unittest.TestCase):
 
     def test_ride_clearance(self):
         for kit in [16, 17, 18]:
-            tag = f'Forge{kit}'
+            tag = f'Forge{kit if kit<20 else kit-1}'
             lib = json.loads((APP / f'{tag}.json').read_text())
             root = lib['models'][tag]
             mount = (next(c for c in root['children'] if c['name'].startswith('Rim'))

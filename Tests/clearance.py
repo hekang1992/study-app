@@ -100,6 +100,86 @@ for kit in (2,4,6):
             if kit==6:
                 undercarriage=(p[k]@rotation(skid)+o[k])@rotation(pitch)
                 gap(k+' gear / helipad',t,undercarriage[:,1].min()+[y0,y1][v]-3)
+
+# New fleet. Circular envelopes cover every angle between frames. Sliding
+# assemblies are measured against the actual poses sampled from WorkshopAction.
+def radius(points, axes):
+    return np.hypot(points[:,axes[0]],points[:,axes[1]]).max()
+
+for kit in range(20,30):
+    p,o=asset(kit)
+    frames=samples[samples[:,0]==kit]
+    assert len(frames)>900 and np.isfinite(frames).all()
+    assert frames[0,1]==0 and frames[-1,1]==1
+    for v in (0,1):
+        a,b,c,d=[f'S{i}{v}' for i in range(4)]
+        if kit<=24:
+            for key in (a,b):
+                gap(f'{kit} wheel / road',0,o[key][1]-radius(p[key],(0,1)))
+        if kit==20:
+            gap('drum / chassis',0,o[b][0]-radius(p[b],(0,1))-p['底盘'][:,0].max())
+        if kit==21:
+            # Exclude vertical fork backrest. The box base rides on the two tines.
+            fork=p[c][p[c][:,0]>9]
+            for u in (0,1):
+                k=f'S3{u}'
+                gap('crate / forks',0,o[k][1]+p[k][:,1].min()-o[c][1]-fork[:,1].max())
+                gap('crate / mast',0,o[k][0]+p[k][:,0].min()-p['门架'][:,0].max())
+            for row in frames:
+                gap('fork / road',row[1],row[2]+o[c][1]+p[c][:,1].min())
+        if kit==22:
+            brushes=[key for key in p if key.startswith('Broom')]
+            assert len(brushes)==4
+            for k in brushes:
+                r=radius(p[k],(0,2))
+                gap('opposite brushes',0,2*(abs(o[k][2])-r))
+                gap('brush / front tire',0,o[d][0]-r-o[b][0]-radius(p[b],(0,1)))
+        if kit==23:
+            gap('lift basket / cab',0,o['驾驶室'][0]+p['驾驶室'][:,0].min()-o[d][0]-p[d][:,0].max())
+            for row in frames:
+                gap('lift basket / pillar',row[1],o[d][1]+row[2]+p[d][:,1].min()-p['升降柱'][:,1].max())
+        if kit==24:
+            gap('drill / road',0,o[d][1]-radius(p[d],(1,2)))
+            shafts=[key for key in p if key.startswith('Slide')]
+            assert len(shafts)==2
+            for key in shafts:
+                ends=np.array([p[key][:,0].min(),p[key][:,0].max()])
+                for row in frames:
+                    _,t,stroke,scale,offset=row[:5]
+                    left,right=ends*scale+offset+o[c][0]
+                    assert abs(left-111)<1e-4 and abs(right-o[d][0]-stroke)<1e-4,(t,left,right)
+                    gap('shaft / rotating head',t,o[d][0]+stroke+p[d][:,0].min()-right)
+        if kit==25:
+            gap('burner / balloon',0,o[b][1]+p[b][:,1].min()-o['Fire'][1]-.97*p['Fire'][:,1].max())
+        if kit==26:
+            # Each fin lies entirely above or below the shaft. Use opposing
+            # sloped planes so the central hub does not inflate the blade span.
+            forward=(p[a][:,0]+.15*np.hypot(p[a][:,1],p[a][:,2])).max()+o[a][0]
+            for u in (0,1):
+                k=f'S1{u}'
+                aft=(p[k][:,0]+.15*abs(p[k][:,1])).min()+o[k][0]
+                gap('tail prop / fins',0,(aft-forward)/np.hypot(1,.15))
+        if kit==27:
+            for i in range(4):
+                k=f'S{i}{v}'
+                for j in range(i):
+                    for u in (0,1):
+                        q=f'S{j}{u}'
+                        gap('adjacent rotors',0,np.linalg.norm(o[k]-o[q])-radius(p[k],(0,2))-radius(p[q],(0,2)))
+        if kit==28:
+            for u in (0,1):
+                k=f'S0{u}'
+                gap('main boom / roof',0,o[b][1]+p[b][:,1].min()-o[k][1]-p[k][:,1].max())
+            for row in frames:
+                angle=row[6]
+                gap('sail / jib',row[1],(p[c]@rotation(-.65*angle,1))[:,0].min()-(p[b]@rotation(angle,1))[:,0].max())
+        if kit==29:
+            guard=p['风扇护圈']
+            rim=guard[guard[:,0]<-119]
+            inner=np.hypot(rim[:,1]-o[a][1],rim[:,2]).min()
+            gap('fan / shroud',0,inner-radius(p[a],(1,2)))
+            gap('fan / deck',0,o[a][1]-radius(p[a],(1,2))-p['甲板'][:,1].max())
+print('Checked',sum(samples[:,0]>=20),'new fleet poses with telescoping shaft anchored at both ends')
 for label,(d,t) in minima.items():
     print(f'{label:30} {d:8.3f} at {t:.4f}')
 assert all(d>=-0.0001 for d,_ in minima.values()),'Hard clearance violation'

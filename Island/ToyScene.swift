@@ -23,6 +23,7 @@ private struct MeshLibrary: Decodable {
   private static let shading = read("ModelShading", [String: Data].self)
   private static let library = read("ToyMeshes", MeshLibrary.self)
   private static let harbour = read("HarbourLine", MeshLibrary.self)
+  private static let dockKits = read("DockModels", MeshLibrary.self)
   private static let landmarks = read("AtlasLandmarks", MeshLibrary.self)
   private static let solids = read("ToySolids", [String: [[Double]]].self)
   private static let templates: NSCache<NSString, SCNGeometry> = {
@@ -125,6 +126,13 @@ private struct MeshLibrary: Decodable {
     }
     return unpack(design, tint: nil, local: store)
   }
+  static func dock(_ name: String) -> SCNNode {
+    guard let model = dockKits.models[name] else {
+      preconditionFailure("Missing dock model " + name)
+    }
+    return unpack(model, tint: nil, local: dockKits)
+  }
+
   static func landmark(_ name: String) -> SCNNode {
     if library.models[name] != nil { return make(name) }
     guard let model = landmarks.models[name] else { return railway(name) }
@@ -142,6 +150,9 @@ private struct MeshLibrary: Decodable {
       return unpack(source, tint: ["44bf81", "4897ed", "ff852b", "af6ddc"][n % 4])
     }
     if let source = library.models[name] { return unpack(source, tint: nil) }
+    if ["corn", "carrot", "tomato"].contains(name), let plant = landmarks.models[name] {
+      return unpack(plant, tint: nil, local: landmarks)
+    }
     let root = SCNNode()
     root.name = name
     for row in solids[name] ?? [] {

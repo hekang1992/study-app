@@ -99,6 +99,25 @@ for s in [-1,1]:
  box(p,milk,(.13,.17*s,.36),(.431,.015,.017))
 box(p,red,(.454,0,.139),(.088,.443,.089),.02,(0,-.21,0))
 for j in range(-2,3):box(p,iv,(.5,.076*j,.142),(.012,.027,.067),.006,(0,-.21,-.13))
+# Rounded rail hardware follows the corresponding animated joint.
+for side in (-1,1):
+ for j in range(6):
+  cyl(p,iv,(.021+.047*j,.168*side,.455),.006,.014,'y',n='Boiler rivet')
+ cyl(p,oak,(.145,.182*side,.462),.009,.331,'x',n='Handrail')
+ for x in (.018,.267):
+  cyl(p,gold,(x,.174*side,.462),.013,.032,'y',n='Handrail mount')
+ box(p,ink,(-.26,.204*side,.381),(.26,.027,.018),.006,n='Window sill')
+ box(p,iv,(-.259,.234*side,.501),(.012,.006,.136),.002,n='Glazing bar')
+ for x in (-.394,-.121):
+  box(p,gold,(x,.197*side,.484),(.013,.013,.201),.005,n='Cab piping')
+ cyl(p,ink,(-.155,.212*side,.339),.017,.021,'y',n='Latch')
+ cyl(p,gold,(-.155,.226*side,.339),.01,.014,'y',n='Latch handle')
+for k in range(12):
+ t=k*pi/6
+ cyl(p,gold,(.419,.143*cos(t),.415+.143*sin(t)),.006,.013,'x',n='Front bolt')
+for dx in (-.054,.054):
+ cyl(p,gold,(.257+dx,0,.596),.009,.081,n='Smoke stack stay')
+cyl(p,teal,(.257,0,.702),.093,.016,n='Stack collar')
 p=root('harbourCoach')
 box(p,blue,(0,0,.129),(.604,.427,.074))
 box(p,sand,(0,0,.205),(.641,.415,.103),.03)
@@ -109,6 +128,10 @@ for s in [-1,1]:
  box(p,gold,(0,s*.206,.35),(.672,.059,.031))
  for j in range(3):box(p,iv,(.208*(j-1),s*.237,.282),(.141,.009,.037))
  box(p,teal,(.297*s,0,.281),(.055,.419,.094))
+for side in [-1,1]:
+ for i in [-1,0,1]:
+  box(p,oak,(i*.202,.227*side,.194),(.181,.013,.052),.005)
+  for x in [-.061,.061]:cyl(p,gold,(i*.202+x,.239*side,.196),.009,.009,'y')
 p=root('bayStation')
 box(p,oak,(0,0,.045),(.928,.8,.09),.036)
 box(p,'ffd48a',(0,0,.104),(.961,.806,.073),.033)
@@ -146,6 +169,11 @@ box(p,ink,(0,-.313,.818),(.014,.013,.072))
 box(p,ink,(.025,-.313,.782),(.054,.016,.016))
 cyl(p,fire,(0,-.323,.782),.015,.02,'y')
 box(p,'af4934',(.30,.13,.829),(.104,.098,.24));box(p,'ffae70',(.30,.13,.956),(.133,.137,.054))
+for side in [-1,1]:
+ box(p,oak,(.26*side,-.26,.231),(.173,.091,.06),.014)
+ for i in [-1,0,1]:
+  ball(p,jade,(.26*side+i*.054,-.27,.269),(.034,.03,.035),seg=12)
+  ball(p,red if i else gold,(.26*side+i*.054,-.285,.298),(.023,.02,.023),seg=12)
 def smile(parent,pos,w,h):
  # A crescent with a curved upper edge and a warm pink tongue.
  for idx,c in enumerate(['662639','fc7579','fff2db']):
@@ -189,6 +217,11 @@ for k in range(3):
   ball(body,lemon,(s*.098,-.123,.095),(.013,.01,.014))
  box(body,milk,(0,-.131,.079),(.121,.027,.089),.013)
  ball(body,accent,(0,-.149,.082),(.029,.01,.025))
+ for side in (-1,1):
+  box(body,iv,(side*.106,-.122,.154),(.028,.014,.019),.004,(0,.08*side,0))
+  ball(body,accent,(side*.057,.183,.122),(.046,.016,.023),seg=12)
+ box(body,iv,(0,.185,.068),(.20,.02,.04),.008)
+ for i in range(k+1):ball(body,jacket,((i-k*.5)*.046,-.159,.082),(.012,.007,.012),seg=12)
  h=obj('Face',body,xyz=(0,-.009,.408))
  for s in [-1,1]:
   ball(h,skin,(s*.247,0,-.026),(.052,.046,.062))
@@ -252,6 +285,9 @@ for s in [-1,1]:
  for i in range(3):
   x=.103-i*.24
   box(cab,iv,(x,.292*s,.265),(.148,.011,.057),.005)
+  for j in range(i+1):cyl(cab,teal,(x+(j-i*.5)*.034,.3*s,.266),.012,.01,'y')
+ for j in [-1,1]:box(cab,ink,(j*.533,.274*s,.102),(.04,.02,.048),.007)
+ box(cab,blue,(.332,.29*s,.445),(.02,.019,.169),.006)
  for x in [-.38,.375]:
   pivot=obj('Tyre',p,xyz=(x,s*.258,.132))
   cyl(pivot,black,(0,0,0),.132,.1,'y')
@@ -289,6 +325,9 @@ for fir in [True,False]:
   for z,r,c in [(.351,.333,'128777'),(.507,.279,'1bab82'),(.663,.207,'53ba6b')]:
    cyl(p,c,(0,0,z),r,.324,ratio=.17)
    ball(p,c,(0,0,z+.15),(r*.18,r*.18,.049))
+  for i in range(8):
+   t=i*pi/4
+   ball(p,'32a472',(.217*cos(t),.217*sin(t),.368),(.061,.053,.074),seg=10)
   for n in range(6):
    a=n*2*pi/6
    ball(p,'b7d653',(.196*cos(a),.173*sin(a),.423),(.027,.029,.041))
@@ -297,6 +336,7 @@ for fir in [True,False]:
    ball(p,c,(.158*cos(a*pi/2),.126*sin(a*pi/2),.427),(.205,.192,.226))
   ball(p,'83ce49',(0,.008,.581),(.267,.244,.226),seg=24)
   for x,y,z in [(-.221,-.159,.49),(.045,-.247,.57),(.25,-.178,.386),(-.084,-.18,.735),(.228,.044,.632)]:
+   cyl(p,oak,(x,y,z+.058),.009,.061,ratio=.82)
    ball(p,'ff4d2b',(x,y,z),(.059,.059,.062))
    ball(p,'248442',(x+.016,y,z+.056),(.043,.02,.016),(0,-.558,0))
    ball(p,'ffbc62',(x-.022,y-.053,z+.017),(.011,)*3,seg=10)
@@ -314,6 +354,9 @@ for s in [-1,1]:
   w=(.162 if s>0 else .14)*(1-i/12)
   box(p,milk if s>0 else gold,(s*(w/2+.022),0,.134+i*(.025 if s>0 else .021)),(w,.032,.031),.008)
 box(p,red,(.04,0,.415),(.109,.018,.059))
+for side in [-1,1]:
+ for i in range(-2,3):cyl(p,blue,(.055*i,side*.082,.052),.015,.011,'y')
+ box(p,teal,(side*.083,0,.183),(.125,.039,.023),.006)
 # Batch each rigid piece by material offline, keeping axles and facial controls independent.
 bpy.context.view_layer.update()
 meshes={}

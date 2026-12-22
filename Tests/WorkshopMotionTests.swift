@@ -38,7 +38,7 @@ import Foundation
       if a.t <= 0.409 { precondition(abs(rear - WorkshopAction.runway) < 0.00001) }
       precondition(a.wheelDistance <= a.travel + 1e-6)
     }
-    for model in 0..<20 {
+    for model in 0..<30 {
       for n in 0..<4 {
         let move = WorkshopMove(model: model, from: 0.616, index: n, now: Date())
         precondition(
@@ -63,9 +63,9 @@ import Foundation
         }
       }
     }
-    print("PASS 80 manual cues, continuous cargo and concrete delivery")
+    print("PASS 120 manual cues, continuous cargo and concrete delivery")
     var unique = Set<[String]>()
-    for id in 0..<20 {
+    for id in 0..<30 {
       precondition(unique.insert(WorkshopAction.cues[id]).inserted)
       for mask in 0..<16 {
         for frame in 0...120 {
@@ -83,10 +83,10 @@ import Foundation
       }
     }
     precondition(WorkshopAction(5, 0, 0.95).lift > 200 && WorkshopAction(5, 0, 0.22).lift < 10)
-    print("PASS 20 scene timelines, bucket reach, smooth flight and finite motion for 320 builds")
+    print("PASS 30 scene timelines, bucket reach, smooth flight and finite motion for 480 builds")
     let models = try JSONDecoder().decode(
       [KitModel].self, from: Data(contentsOf: URL(fileURLWithPath: "Island/Workshop.json")))
-    precondition(models.count == 20)
+    precondition(models.count == 30)
     precondition(KitChallenge(stage: -1) == nil && KitChallenge(stage: 100) == nil)
     var prompts = Set<[Int]>()
     for stage in 0..<100 {
@@ -131,6 +131,6 @@ import Foundation
       }
       precondition(wins == [4, 2, 1, 1, 1])
     }
-    print("PASS 20 kits, 100 build prompts, 320 different part selections")
+    print("PASS 30 kits, 100 build prompts, 480 different part selections")
   }
 }

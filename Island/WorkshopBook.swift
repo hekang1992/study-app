@@ -2,7 +2,7 @@ import Foundation
 
 struct WorkshopBook: Codable, Equatable {
   private static let key = "island.workshop.v1"
-  private static let models = 0..<20
+  private static let models = 0..<30
   private static let empty: [Int?] = [nil, nil, nil, nil]
 
   // Opening an untouched kit shows a working example. An intentionally empty kit stays empty.

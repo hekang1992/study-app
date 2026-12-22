@@ -1,3 +1,4 @@
+import SceneKit
 import SwiftUI
 
 struct WorkshopRun: View {
@@ -10,217 +11,288 @@ struct WorkshopRun: View {
   var paint = 0
   @Environment(Play.self) private var play
   @Environment(\.accessibilityReduceMotion) private var reduced
-  @Environment(\.scenePhase) private var activity
-  @State private var resumeAfterScrub = false
-  @State private var held: Double?
-  @State private var move: WorkshopMove?
-  @State private var handsOn = false
-  @State private var resumed: Date?
-  @State private var offset = 0.0
-  @State private var yaw = 0.0
-  @GestureState private var drag: CGFloat = 0
-  private var duration: Double { WorkshopAction.seconds[model.id] }
-  private func time(_ date: Date) -> Double {
-    if let move { return move.position(date.timeIntervalSince(move.start)) }
-    if let held { return held }
-    if reduced && resumed == nil { return 0 }
-    return max(0, min(1, offset + date.timeIntervalSince(resumed ?? started) / duration))
-  }
+  @StateObject private var controls = Pilot()
   var body: some View {
     GeometryReader { g in
-      let s = min(1.35, max(0.87, min(g.size.width / 760, g.size.height / 330)))
+      let s = max(0.86, min(1.48, min(g.size.width / 757, g.size.height / 370)))
       let night = [7, 19].contains(model.id)
-      TimelineView(
-        .animation(
-          minimumInterval: 1.0 / 30,
-          paused: move == nil && (held != nil || (reduced && resumed == nil)))
-      ) { clock in
-        let t = time(clock.date)
-        let cue = WorkshopAction(model.id, 0, t).cue
-        let paused = move == nil && (held != nil || reduced && resumed == nil)
-        ZStack {
-          LinearGradient(
-            colors: model.id == 8
-              ? [Color(toyHex: "7bebe5"), Color(toyHex: "0076aa")]
-              : night
-                ? [.indigo, Color(toyHex: "6384c5")]
-                : [Color(toyHex: "68cef1"), Color(toyHex: "fff4c6")], startPoint: .top,
-            endPoint: .bottom)
-          RunningKit(
-            id: model.id, slots: slots, angle: yaw + Double(drag) / 150, start: resumed ?? started,
-            offset: offset, duration: duration, hold: paused ? t : nil, paint: paint, move: move
-          )
-          .allowsHitTesting(false).accessibilityHidden(true)
-          Color.clear.contentShape(Rectangle()).gesture(
-            DragGesture(minimumDistance: 6).updating($drag) { v, d, _ in d = v.translation.width }
-              .onEnded { v in yaw += Double(v.translation.width) / 150 })
-          VStack {
-            HStack {
-              Button(action: stop) {
-                Label("装配台", systemImage: "chevron.left").frame(width: 112 * s, height: 48 * s)
-                  .toy()
-              }.accessibilityLabel("停止")
-              Spacer()
-              Button {
-                let now = Date()
-                let here = time(now)
-                move = nil
-                handsOn.toggle()
-                if handsOn {
-                  held = here
-                } else {
-                  offset = here
-                  resumed = now
-                  held = nil
-                }
-              } label: {
-                Label(handsOn ? "自动" : "手动", systemImage: handsOn ? "play.fill" : "hand.tap.fill")
-                  .padding(.horizontal, 12 * s).frame(height: max(44, 43 * s)).toy(handsOn)
-              }.accessibilityLabel(handsOn ? "自动试运行" : "手动操作")
-              Label(cue, systemImage: "gearshape.2.fill").foregroundStyle(Color.ink).padding(
-                .horizontal, 15 * s
-              ).frame(height: 43 * s).background(Color.biscuit, in: Capsule())
-              Spacer()
-              if solved {
-                Button(action: advance) {
-                  Label(play.nextTitle("下一关"), systemImage: "forward.fill").frame(
-                    width: 116 * s, height: 48 * s
-                  ).toy(true)
-                }
-              } else {
-                Button(action: stop) {
-                  Label("换零件", systemImage: "wrench.fill").frame(width: 116 * s, height: 48 * s)
-                    .toy(true)
-                }
-              }
-            }
-            Spacer()
-            if handsOn {
-              HStack(spacing: 6 * s) {
-                ForEach(0..<4, id: \.self) { index in
-                  Button {
-                    let now = Date()
-                    let glide = WorkshopMove(
-                      model: model.id, from: time(now), index: index, now: now)
-                    held = glide.to
-                    move = reduced ? nil : glide
-                    IslandAudio.shared.play("wood")
-                  } label: {
-                    Text(WorkshopAction.cues[model.id][index]).lineLimit(1).minimumScaleFactor(0.7)
-                      .frame(maxWidth: .infinity, minHeight: max(44, 45 * s)).toy(
-                        cue == WorkshopAction.cues[model.id][index])
-                  }
-                }
-                Slider(
-                  value: Binding(
-                    get: { t },
-                    set: {
-                      move = nil
-                      held = $0
-                    }), in: 0...1
-                ).tint(.orange)
-                  .frame(width: g.size.width * 0.22)
-                  .padding(.horizontal, 12 * s).frame(height: 44).background(
-                    Color.biscuit, in: Capsule()
-                  )
-                  .accessibilityLabel("手动动作进度")
+      let tool = WorkshopDrive.tools[model.id]
+      ZStack {
+        LinearGradient(
+          colors: model.id == 8
+            ? [Color.cyan, .blue]
+            : night
+              ? [.indigo, Color(uiColor: UIColor(toy: "6384c5"))]
+              : [Color(uiColor: UIColor(toy: "68cef1")), Color(uiColor: UIColor(toy: "fff4c6"))],
+          startPoint: .top, endPoint: .bottom)
+        Playground(id: model.id, slots: slots, paint: paint, pilot: controls, reduced: reduced)
+          .accessibilityHidden(true)
+        VStack {
+          HStack(spacing: 8 * s) {
+            Button(action: stop) {
+              Label("装配台", systemImage: "chevron.left").padding(.horizontal, 13 * s).frame(
+                height: max(44, 45 * s)
+              ).toy()
+            }.accessibilityLabel("停止")
+            Spacer(minLength: 0)
+            Button {
+              IslandAudio.shared.say(controls.tip)
+            } label: {
+              Label(
+                controls.tip, systemImage: controls.done ? "checkmark.seal.fill" : "hand.draw.fill"
+              )
+              .lineLimit(1).minimumScaleFactor(0.62)
+              .padding(.horizontal, 16 * s).frame(height: max(44, 43 * s))
+              .background(Color.biscuit.opacity(0.96), in: Capsule())
+            }.accessibilityLabel("听玩法提示")
+            Spacer(minLength: 0)
+            if solved {
+              Button(action: advance) {
+                Label(play.nextTitle("下一关"), systemImage: "forward.fill")
+                  .frame(width: 116 * s, height: max(44, 48 * s)).toy(true)
               }
             } else {
-              HStack(spacing: 16 * s) {
-                Button {
-                  if t >= 1 {
-                    offset = 0
-                    resumed = Date()
-                    held = nil
-                  } else if paused {
-                    offset = t
-                    resumed = Date()
-                    held = nil
-                  } else {
-                    held = time(Date())
-                  }
-                } label: {
-                  Image(
-                    systemName: t >= 1
-                      ? "arrow.counterclockwise" : paused ? "play.fill" : "pause.fill"
-                  ).frame(width: 48 * s, height: 46 * s).toy(true)
-                }
-                .accessibilityLabel(t >= 1 ? "重播" : paused ? "继续试运行" : "暂停试运行")
-                Slider(
-                  value: Binding(
-                    get: { t },
-                    set: {
-                      move = nil
-                      held = $0
-                    }), in: 0...1,
-                  onEditingChanged: { editing in
-                    if editing {
-                      resumeAfterScrub = !paused
-                      held = time(Date())
-                    } else if resumeAfterScrub, let here = held, here < 1 {
-                      offset = here
-                      resumed = Date()
-                      held = nil
-                      resumeAfterScrub = false
-                    }
-                  }
-                ).tint(.orange)
-                  .padding(.horizontal, 16 * s).frame(height: 44 * s).background(
-                    Color.biscuit, in: Capsule()
-                  ).accessibilityLabel("动作进度")
-                Button {
-                  yaw = 0
-                  offset = 0
-                  held = nil
-                  resumed = Date()
-                } label: {
-                  Label("再来", systemImage: "arrow.counterclockwise").frame(
-                    width: 87 * s, height: 46 * s
-                  ).toy()
-                }.accessibilityLabel("重新试运行")
-              }.frame(maxWidth: min(g.size.width * 0.78, 540 * s))
+              Button(action: controls.reset) {
+                Image(systemName: "arrow.counterclockwise").frame(
+                  width: 50 * s, height: max(44, 45 * s)
+                ).toy()
+              }.accessibilityLabel("重新开始")
             }
-          }.padding(12 * s)
-        }.font(.system(size: 17 * s, weight: .heavy, design: .rounded)).clipShape(
-          RoundedRectangle(cornerRadius: 27 * s)
-        )
-        .onChange(of: activity) { _, value in
-          if value != .active {
-            held = time(Date())
-            move = nil
-            resumeAfterScrub = false
           }
-        }
-        .onChange(of: move.map { clock.date.timeIntervalSince($0.start) >= $0.duration } ?? false) {
-          _, ended in
-          if ended { move = nil }
-        }
-        .onChange(of: t >= 1) { _, finished in
-          if finished && !handsOn {
-            held = 1
-            IslandAudio.shared.play("chime")
+          Spacer()
+          HStack(alignment: .bottom) {
+            HStack(spacing: 10 * s) {
+              DrivePad(sign: -1, s: s, pilot: controls)
+              DrivePad(sign: 1, s: s, pilot: controls)
+            }
+            Spacer()
+            Button(action: controls.camera) {
+              Image(systemName: "rotate.3d").frame(width: 52 * s, height: max(44, 48 * s)).toy()
+            }.accessibilityLabel("切换视角")
+            if solved {
+              Button(action: controls.reset) {
+                Image(systemName: "arrow.counterclockwise").frame(
+                  width: 48 * s, height: max(44, 48 * s)
+                ).toy()
+              }.accessibilityLabel("重新开始")
+            }
+            Spacer()
+            Button(action: controls.toggle) {
+              HStack(spacing: 9 * s) {
+                Image(systemName: tool.icon).font(.system(size: 25 * s, weight: .heavy))
+                Text(controls.active ? tool.off : tool.on).lineLimit(1).minimumScaleFactor(0.7)
+              }.frame(width: 172 * s, height: 61 * s).toy(true)
+            }.accessibilityLabel(controls.active ? tool.off : tool.on)
+              .accessibilityIdentifier("workshop.tool")
+              .accessibilityValue(model.id == 11 ? "已跳\(controls.landings)次" : "")
           }
-        }
-      }
+        }.padding(13 * s)
+      }.foregroundStyle(Color.ink)
+        .font(.system(size: 17 * s, weight: .heavy, design: .rounded))
+        .clipShape(RoundedRectangle(cornerRadius: 25 * s))
     }
   }
 }
-extension Color { fileprivate init(toyHex: String) { self.init(uiColor: UIColor(toy: toyHex)) } }
 
-private struct RunningKit: UIViewRepresentable {
+private struct DrivePad: View {
+  let sign: Int
+  let s: CGFloat
+  let pilot: Pilot
+  @GestureState private var down = false
+  var body: some View {
+    Image(systemName: sign < 0 ? "arrow.left" : "arrow.right")
+      .font(.system(size: 29 * s, weight: .black)).foregroundStyle(.white)
+      .frame(width: 72 * s, height: 60 * s)
+      .background(
+        LinearGradient(
+          colors: [Color(uiColor: UIColor(toy: "10b2b3")), Color(uiColor: UIColor(toy: "00738a"))],
+          startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 20 * s)
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: 20 * s).strokeBorder(.white.opacity(0.86), lineWidth: 2)
+      )
+      .shadow(color: .black.opacity(0.22), radius: 2, y: down ? 1 : 4)
+      .scaleEffect(down ? 0.94 : 1)
+      .contentShape(Rectangle())
+      .gesture(DragGesture(minimumDistance: 0).updating($down) { _, state, _ in state = true })
+      .onChange(of: down) { _, pushed in pilot.press(sign, pushed) }
+      .accessibilityElement().accessibilityAddTraits(.isButton)
+      .accessibilityLabel(sign < 0 ? "向左" : "向右")
+      .accessibilityAction { pilot.nudge(sign) }
+  }
+}
+
+@MainActor private final class Pilot: NSObject, ObservableObject {
+  @Published var tip = ""
+  @Published var active = false
+  @Published var done = false
+  @Published var landings = 0
+  weak var scene: FoundryView?
+  var drive = WorkshopDrive(0)
+  var reduced = false
+  private var last: CFTimeInterval = 0
+  private var orbit = 0.0, targetOrbit = 0.0, zoom = 1.0
+  private var anchor = 0.0, lift = 0.0
+  private var startTime = 0.0, holdTime = 0.0
+  private var axis = 0
+  private var needsFrame = true
+  private var viewport = CGSize.zero
+  private var link: CADisplayLink?
+  func attach(_ view: FoundryView) {
+    scene = view
+    drive = WorkshopDrive(view.id)
+    let tap = UITapGestureRecognizer(target: self, action: #selector(touch(_:)))
+    let pan = UIPanGestureRecognizer(target: self, action: #selector(panScene(_:)))
+    let pinch = UIPinchGestureRecognizer(target: self, action: #selector(magnify(_:)))
+    tap.require(toFail: pan)
+    view.isUserInteractionEnabled = true
+    for g in [tap, pan, pinch] { view.addGestureRecognizer(g) }
+    let clock = CADisplayLink(target: self, selector: #selector(frame(_:)))
+    clock.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+    clock.add(to: .main, forMode: .common)
+    link = clock
+  }
+  func detach() {
+    link?.invalidate()
+    link = nil
+    scene = nil
+  }
+  func reset() {
+    needsFrame = true
+    drive = WorkshopDrive(drive.id)
+    zoom = 1
+    orbit = 0
+    targetOrbit = 0
+    holdTime = 0
+    IslandAudio.shared.play("wood")
+  }
+  func camera() { targetOrbit += .pi / 2 }
+  func toggle() {
+    drive.toggle()
+    IslandAudio.shared.play(drive.id == 9 && drive.goal > 0 ? "rail" : "click")
+  }
+  func nudge(_ sign: Int) {
+    drive.input = Double(sign)
+    holdTime = 0.36
+  }
+  func press(_ sign: Int, _ pushed: Bool) {
+    if pushed {
+      startTime = drive.clock
+      holdTime = 0
+      drive.input = Double(sign)
+    } else if drive.input == Double(sign) {
+      holdTime = max(0, 0.28 - (drive.clock - startTime))
+      if holdTime == 0 { drive.input = 0 }
+    }
+  }
+  @objc func touch(_ gesture: UITapGestureRecognizer) {
+    guard let view = scene else { return }
+    let whereTapped = gesture.location(in: view)
+    let hits = view.hitTest(whereTapped, options: [.ignoreHiddenNodes: true])
+    let tapped = hits.contains { hit in
+      var node: SCNNode? = hit.node
+      while let current = node {
+        if current === view.model { return true }
+        node = current.parent
+      }
+      return false
+    }
+    if tapped { toggle() } else { nudge(whereTapped.x < view.bounds.midX ? -1 : 1) }
+  }
+  @objc func magnify(_ gesture: UIPinchGestureRecognizer) {
+    needsFrame = true
+    zoom = max(0.72, min(1.7, zoom * Double(gesture.scale)))
+    gesture.scale = 1
+  }
+  @objc func panScene(_ gesture: UIPanGestureRecognizer) {
+    guard let view = scene else { return }
+    let delta = gesture.translation(in: view)
+    if gesture.state == .began {
+      anchor = drive.x
+      lift = drive.tool
+      // UIKit may still report zero translation when the recognizer begins.
+      axis = gesture.numberOfTouches > 1 ? 2 : -1
+      drive.dragging = false
+      drive.input = 0
+    }
+    defer {
+      if gesture.state == .ended {
+        drive.dragging = false
+        needsFrame = true
+      }
+    }
+    if gesture.state == .cancelled || gesture.state == .failed {
+      needsFrame = true
+      drive.dragging = false
+      return
+    }
+    if axis == -1 {
+      guard max(abs(delta.x), abs(delta.y)) > 4 else { return }
+      axis = abs(delta.y) > abs(delta.x) ? 1 : 0
+      drive.dragging = axis == 0
+    }
+    if axis == 2 {
+      targetOrbit += Double(delta.x) / 148
+      gesture.setTranslation(.zero, in: view)
+    } else if axis == 1 {
+      let direction = [3, 8, 13].contains(drive.id) ? -1.0 : 1.0
+      drive.goal = max(
+        0,
+        min(1, lift - direction * Double(delta.y) / max(80, Double(view.bounds.height) * 0.28))
+      )
+    } else {
+      let factor =
+        drive.ride
+        ? 0.012
+        : (view.lens.camera?.orthographicScale ?? 165) * 3 / Double(max(1, view.bounds.height))
+      drive.drag(to: anchor + Double(delta.x) * factor)
+    }
+  }
+  @objc func frame(_ tick: CADisplayLink) {
+    guard let scene, scene.window != nil else {
+      last = 0
+      return
+    }
+    let dt = last == 0 ? 0 : min(0.05, max(0, tick.timestamp - last))
+    last = tick.timestamp
+    if holdTime > 0 {
+      holdTime -= dt
+      if holdTime <= 0 { drive.input = 0 }
+    }
+    // Keep accepting gestures while parked, without re-rendering an unchanged scene.
+    let changing = drive.moving || abs(targetOrbit - orbit) > 0.0001
+    guard changing || needsFrame || viewport != scene.bounds.size else { return }
+    viewport = scene.bounds.size
+    needsFrame = changing
+    drive.step(dt)
+    orbit += (targetOrbit - orbit) * (reduced ? 1 : 1 - exp(-dt * 12))
+    if landings != drive.landings { landings = drive.landings }
+    if active != (drive.goal > 0.5) { active = drive.goal > 0.5 }
+    if tip != drive.instruction { tip = drive.instruction }
+    if done != drive.delivered {
+      done = drive.delivered
+      if done { IslandAudio.shared.play("chime") }
+    }
+    scene.operate(drive, orbit: orbit, zoom: zoom, reduced: reduced)
+  }
+}
+
+private struct Playground: UIViewRepresentable {
   let id: Int
   let slots: [Int?]
-  let angle: Double
-  let start: Date
-  let offset: Double, duration: Double
-  let hold: Double?
   let paint: Int
-  let move: WorkshopMove?
-  func makeUIView(context: Context) -> FoundryView { FoundryView(id, stage: true) }
-  func updateUIView(_ v: FoundryView, context: Context) {
-    v.repaint(paint)
-    v.play(
-      slots, from: start, offset: offset, duration: duration, angle: angle, hold: hold, move: move)
+  let pilot: Pilot
+  let reduced: Bool
+  func makeCoordinator() -> Pilot { pilot }
+  func makeUIView(context: Context) -> FoundryView {
+    let view = FoundryView(id, stage: true)
+    pilot.attach(view)
+    return view
   }
-  static func dismantleUIView(_ uiView: FoundryView, coordinator: ()) { uiView.endTicks() }
+  func updateUIView(_ view: FoundryView, context: Context) {
+    view.select(slots)
+    view.repaint(paint)
+    pilot.reduced = reduced
+  }
+  static func dismantleUIView(_ view: FoundryView, coordinator: Pilot) { coordinator.detach() }
 }

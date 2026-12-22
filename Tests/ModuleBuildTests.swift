@@ -8,12 +8,17 @@ import Foundation
     checkStackedExcavator()
     let dir = URL(fileURLWithPath: "Island")
     let parts = ModulePart.catalog
-    precondition(parts.count == 277)
+    precondition(parts.count == 389)
     let suite = "assembly.tests." + UUID().uuidString
     let defaults = UserDefaults(suiteName: suite)!
     defer { defaults.removePersistentDomain(forName: suite) }
     checkCrane(defaults)
-    for id in 0...20 {
+    precondition(TemplateID.classic == 20)
+    for id in 0..<30 {
+      let kit = TemplateID.fromModel(id)
+      precondition(kit != 20 && TemplateID.model(kit) == id)
+    }
+    for id in 0...30 {
       var draft = ModuleBuild(id)
       let factory = draft
       precondition(!factory.pieces.isEmpty)
@@ -77,7 +82,7 @@ import Foundation
         precondition(build.pieces.allSatisfy { build.fits($0) })
       }
     }
-    print("PASS 21 empty and restored templates, 277 parts and 1662 mixed placements")
+    print("PASS 31 empty and restored templates, 389 parts and 2334 mixed placements")
   }
 }
 
@@ -87,7 +92,7 @@ extension LooseTests {
     precondition(AssemblyGuide(library: 0, draft: empty).next?.title == "底盘")
     precondition(AssemblyGuide(library: 5, draft: empty).next?.title == "机身")
     var count = 0
-    for kit in 0...20 {
+    for kit in 0...30 {
       var draft = empty
       let total = ModuleBuild(kit).pieces.count
       for step in 0..<total {
@@ -106,7 +111,7 @@ extension LooseTests {
       precondition(AssemblyGuide(library: kit, draft: draft).next?.id == first.source)
       precondition(draft.pieces.allSatisfy { draft.fits($0) })
     }
-    print("PASS guide steps", count, "for 21 templates, completion and removal")
+    print("PASS guide steps", count, "for 31 templates, completion and removal")
   }
 }
 
@@ -199,12 +204,12 @@ extension LooseTests {
         let repair = missing.proposal(for: part, anchor: nil)
         precondition(repair.block.native && repair.result.pieces.count == full.pieces.count)
       }
-      let mix = ModuleBuild((part.kit + 1) % 21)
+      let mix = ModuleBuild((part.kit + 1) % 31)
       let extra = mix.proposal(for: part, anchor: mix.pieces.first)
       precondition(
         extra.result.fits(extra.block) && extra.result.pieces.count == mix.pieces.count + 1)
     }
-    print("PASS 277 tray previews, 182 empty sockets, alternate swaps, crane cable, mixed kits")
+    print("PASS 389 tray previews, 254 empty sockets, alternate swaps, crane cable, mixed kits")
   }
 }
 

@@ -1,71 +1,8 @@
-import bpy,bmesh,sys,math,json,struct,hashlib,base64
-from math import pi,cos,sin
-from mathutils import Vector,Matrix
+import sys
 from pathlib import Path
-base=Path(__file__).resolve().parents[1]
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene=bpy.context.scene
-bpy.context.preferences.filepaths.save_version=0
-scene.render.engine='CYCLES'
-scene.cycles.samples=18;scene.cycles.use_denoising=True
-scene.render.resolution_x=1460;scene.render.resolution_y=890;scene.render.resolution_percentage=100
-scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast'
-scene.world=bpy.data.worlds.new('Azure');scene.world.use_nodes=True
-scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.74,.86,1,1)
-scene.world.node_tree.nodes['Background'].inputs[1].default_value=.58
-mats={};roots={};cache={}
-ink='213855';teal='009595';blue='245780';red='ed4038';fire='ff693a';gold='ffb522';lemon='ffda50';iv='fff1ca';milk='fffaf0';lake='69ccdd';black='172138';oak='ac6336';sand='f5a654';rose='fa8072';jade='169960'
-def paint(c):
- if c in mats:return mats[c]
- m=bpy.data.materials.new('Enamel '+c);m.diffuse_color=[(int(c[i:i+2],16)/255)**2.2 for i in (0,2,4)]+[1]
- m.use_nodes=True;sh=m.node_tree.nodes['Principled BSDF'];sh.inputs[0].default_value=m.diffuse_color
- sh.inputs['Roughness'].default_value=.34 if c in [gold,ink,blue,red,teal] else .48
- if c==gold:sh.inputs['Metallic'].default_value=.23
- mats[c]=m;return m
-def obj(n,p=None,d=None,xyz=(0,0,0),rot=(0,0,0)):
- o=bpy.data.objects.new(n,d);group.objects.link(o);o.parent=p;o.location=xyz;o.rotation_euler=rot
- if not d:o.empty_display_type='PLAIN_AXES';o.empty_display_size=.07
- return o
-def root(n):
- global group
- group=bpy.data.collections.new(n);scene.collection.children.link(group)
- a=obj(n);roots[n]=a;return a
-def part(p,n,c,xyz,dim,mode='box',r=.01,rot=(0,0,0),sides=20):
- key=(mode,dim if mode=='box' else None,r,sides,c)
- if key not in cache:
-  bm=bmesh.new()
-  if mode=='box':
-   bmesh.ops.create_cube(bm,size=1)
-   for v in bm.verts:
-    for j in range(3):v.co[j]*=dim[j]
-   if r:bmesh.ops.bevel(bm,geom=list(bm.edges),offset=min(r,min(dim)*.47),segments=3,affect='EDGES',profile=.5)
-  elif mode=='ball':bmesh.ops.create_uvsphere(bm,u_segments=sides,v_segments=sides//2,radius=1)
-  else:
-   bmesh.ops.create_cone(bm,cap_ends=True,cap_tris=False,segments=sides,radius1=1,radius2=r,depth=2)
-   bmesh.ops.bevel(bm,geom=[e for e in bm.edges if abs(e.verts[0].co.z-e.verts[1].co.z)<.001],offset=.075,segments=2,affect='EDGES')
-  d=bpy.data.meshes.new(n);bm.to_mesh(d);bm.free();d.materials.append(paint(c))
-  for f in d.polygons:f.use_smooth=True
-  cache[key]=d
- o=obj(n,p,cache[key],xyz,rot)
- if mode!='box':o.scale=dim
- return o
-def box(p,c,pos,dim,r=.015,rot=(0,0,0),n='Trim'):return part(p,n,c,pos,dim,r=r,rot=rot)
-def ball(p,c,pos,dim,rot=(0,0,0),n='Glaze',seg=18):return part(p,n,c,pos,dim,'ball',0,rot,seg)
-def cyl(p,c,pos,r,h,axis='z',ratio=1,n='Lathe'):
- return part(p,n,c,pos,(r,r,h/2),'lathe',ratio,{'x':(0,pi/2,0),'y':(pi/2,0,0),'z':(0,0,0)}[axis],24)
-# Coordinates throughout the drawings are (right, up, toward viewer).
-def pt(x,h,f):return (x,-f,h)
-def joint(p,name,x=0,h=0,f=0):return obj(name,p,xyz=pt(x,h,f))
-def B(p,c,x,h,f,w,y,d,r=4,a=0):return box(p,c,pt(x,h,f),(w,d,y),r,(0,-a,0))
-def O(p,c,x,h,f,w,y=None,d=None,a=0):
- return ball(p,c,pt(x,h,f),(w,d or w,y or w),(0,-a,0),seg=24 if w>20 else 14)
-def C(p,c,x,h,f,r,l,axis='y',ratio=1):return cyl(p,c,pt(x,h,f),r,l,axis,ratio)
-def bar(p,c,x,h,X,H,f,t,d=None):
- return B(p,c,(x+X)/2,(h+H)/2,f,math.hypot(X-x,H-h)+t*.52,t,d or t,t*.46,math.atan2(H-h,X-x))
-def pin(p,x,h,f,r=9):
- C(p,ink,x,h,f,r,5);C(p,iv,x,h,f+3,r*.64,3);B(p,blue,x,h,f+5,r*.86,r*.19,2,1,.55)
-def rim(p,x,h,f,r,c):
- C(p,ink,x,h,f,r,7);C(p,iv,x,h,f+4,r*.84,4);C(p,c,x,h,f+7,r*.677,4);O(p,'d4fcff',x-r*.20,h+r*.20,f+9,r*.16,r*.21,r*.07)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import workshop_core
+from workshop_core import *
 def tyre(p,x,h,f,r,c,v):
  C(p,black,x,h,f,r*(.931 if v else 1),r*.83)
  if v:
@@ -318,119 +255,11 @@ def truck(n):
     C(p,steel,axle,81,side*27,9,12,'x')
   bar(p,steel,-125,94,-149,71,0,11,32)
 for i in range(5):truck(i)
-def prop(a,v,r):
- for i in range(3+2*v):
-  t=i*2*pi/(3+2*v)+.13
-  ball(a,sky if v else ink,pt(0,.533*r*sin(t),.533*r*cos(t)),(6,r*.506,r*.128),(-t,0,0))
-  O(a,lemon,0,.91*r*sin(t),.91*r*cos(t),6)
- C(a,steel,0,0,0,13,19,'x');O(a,gold,9,0,0,14,12,12)
-start(5)
-O(p,red,8,91,0,122,41,39);O(p,red,-94,97,0,59,17,18,-.11)
-O(p,lake,45,116,0,46,29,29)
-C(p,gold,86,91,0,34,6,'x')
-for j in [-1,1]:
- B(p,milk,6,84,j*38,144,5,4,1)
- for i in range(3):B(p,ink,82,82+i*8,j*31,16,3,5,1)
-C(p,steel,130,91,0,8,23,'x');C(p,ink,109,91,0,29,26,'x');C(p,iv,102,91,0,33,8,'x')
-for s in [-1,1]:
- for i,x in enumerate([-42,0,42]):rim(p,x,102,s*32,13,sky)
- geararm=joint(p,'GearLeg',57,67,23*s)
- bar(geararm,ink,0,0,7,-48,0,7)
- tyre(joint(geararm,'RunwayWheel',7,-50),0,0,0,17,gold,0)
-tailleg=joint(p,'RearStrut',-81,88)
-bar(tailleg,ink,0,0,-16,-76,0,6)
-bar(tailleg,steel,0,-7,-8,-52,0,8)
-tyre(joint(tailleg,'TailWheel',-16,-77),0,0,0,11,sky,0)
-for s in [-1,1]:
- bar(p,steel,54,67,61,51,23*s,10)
- B(p,ink,-108,102,15*s,16,5,3)
- B(p,iv,-117,102,15*s,7,5,3)
+# Build all five sea/air vehicles with their own articulated surface profiles.
+sys.path.insert(0,str(base/'Art'))
+import sea_air
+sea_air.build(globals())
 
-for v in range(2):
- prop(slot(0,v,144,91),v,61)
- a=slot(1,v,-110,105)
- B(a,gold if v else teal,-11,24,0,36,60,14,6,0 if v else .34)
- B(a,milk,-16,40,0,39,9,16,3,.0 if v else .34)
- B(a,red,-7,6,0,46,10,107)
- a=slot(2,v,-5,73)
- for h in ([0,72] if v else [0]):
-  B(a,teal if v else gold,0,h,0,74,13,276,6)
-  for s in [-1,1]:
-   O(a,teal if v else gold,0,h,136*s,37,6,15)
-   B(a,red if not v else gold,0,h,111*s,75,14,7,3)
-  for s in [-1,1]:
-   B(a,iv,0,h,s*126,75,14,13)
-   O(a,red if s>0 else jade,0,h,s*144,8,6,7)
- if v:
-  for s in [-1,1]:B(a,ink,0,36,s*101,7,72,7)
- light(slot(3,v,43,151),v)
-start(6)
-O(p,cyan,16,95,0,99,57,49);O(p,ink,69,107,0,48,42,48);O(p,lake,74,109,0,46,40,49)
-B(p,teal,-83,108,0,134,25,25,9,-.12);B(p,gold,-132,126,0,17,64,17,6,.24)
-rim(p,-6,100,46,24,sky);C(p,ink,0,151,0,8,41,'z')
-for v in range(2):
- a=slot(0,v,0,171);r=147 if v else 122
- B(a,blue if v else ink,0,0,0,17,6,r*2)
- for s in [-1,1]:B(a,gold,0,0,s*(r-11),18,7,21)
- B(a,blue if v else ink,0,0,0,2*r,7,18)
- for s in [-1,1]:B(a,red if v else gold,s*(r-12),0,0,24,8,19)
- C(a,gold,0,0,0,13,14,'z')
- fan(slot(1,v,-133,120,24),0,0,0,34,sky if v else red,5 if v else 3)
- a=slot(2,v,18,41)
- for s in [-1,1]:
-  for t in [-1,1]:
-   bar(a,ink,t*25,23,t*45,-24,32*s,8)
-   if v:tyre(a,t*45,-24,32*s,17,fire,0)
-  if not v:
-   B(a,blue,0,-29,32*s,143,11,10)
-   bar(a,blue,69,-29,83,-15,32*s,10)
- light(slot(3,v,86,58),v)
-start(7)
-O(p,iv,0,109,0,46,80,46);C(p,teal,0,57,0,41,14,'z')
-rim(p,0,115,43,23,sky)
-for v in range(2):
- a=slot(0,v,0,161)
- if v:O(a,gold,0,8,0,38,32,38)
- else:C(a,red,0,14,0,39,54,'z',.074)
- for i,s in enumerate([-1,1]):
-  a=slot(i+1,v,74*s,39);clr=fire if v else sky
-  B(a,blue,-s*27,34,0,57,19,14)
-  O(a,clr,0,58,0,24,67 if v else 54,24)
-  C(a,iv,0,52,0,24,10,'z');C(a,ink,0,-1,0,19,19,'z',.73)
- a=slot(3,v,0,29)
- for x in ([-15,15] if v else [0]):
-  C(a,ink,x,0,0,14 if v else 27,29,'z',.72)
-  C(a,fire,x,-14,0,12 if v else 22,4,'z')
-start(8)
-O(p,gold,2,86,0,123,56,54)
-B(p,red,0,137,0,87,34,43,12)
-for i in [-46,6,58]:rim(p,i,89,48 if i!=6 else 55,21,sky)
-C(p,ink,-113,85,0,15,49,'x')
-for v in range(2):
- a=slot(0,v,0,151);B(a,teal,0,20,0,14,43,16);C(a,ink,15,39,0,11,40,'x');C(a,lemon if v else lake,36,39,0,14 if v else 11,6,'x')
- prop(slot(1,v,-143,85),v,43)
- B(slot(2,v,-12,49,43),teal if not v else fire,-14,0,9,83 if v else 52,12,51,6,.22)
- a=slot(3,v,121,90)
- for h in ([-13,13] if v else [0]):
-  C(a,ink,0,h,0,14 if v else 20,20,'x');O(a,lake if v else lemon,11,h,0,8,12 if v else 17,12 if v else 17)
-start(9)
-B(p,blue,0,43,0,232,36,79,16);B(p,red,0,69,0,267,45,97,21);B(p,iv,0,90,0,286,13,104)
-B(p,milk,29,113,0,167,44,75,9);B(p,teal,30,137,0,181,9,83)
-for j in range(4):B(p,sky,-23+35*j,113,37,22,20,6)
-for v in range(2):
- a=slot(0,v,-73,62)
- for s in [-1,1]:
-  for j in range(6+v*3):
-   t=j*2*pi/(6+v*3)
-   B(a,teal if v else oak,22*cos(t),22*sin(t),s*57,47,10,16,3,t)
-   B(a,gold,42*cos(t),42*sin(t),s*57,8,15,23,3,t)
-  pin(a,0,0,s*68,12)
- a=slot(1,v,-7,141)
- for x in ([-18,18] if v else [0]):
-  C(a,red,x,18,0,13,42,'z');C(a,ink,x,39,0,15,8,'z')
- flag(slot(2,v,94,141),v)
- a=slot(3,v,78,62,47)
- for x in ([-24,21] if v else [0]):rim(a,x,0,0,14,sky)
 def claws(a,s,v):
  bar(a,steel,0,0,42*s,32,0,17)
  pin(a,0,0,12)
@@ -626,7 +455,8 @@ def rivets(p,x,h,f,r,count,colour):
 
 for n in range(21):
  p=roots['Forge%d'%n if n<20 else 'Classic']
- group=p.users_collection[0]
+ workshop_core.group=p.users_collection[0]
+ if 5<=n<=9:continue
  if n<5:
   # Individually coloured marker lights, skirt and anti-slip access steps.
   for s in [-1,1]:
@@ -669,65 +499,6 @@ for n in range(21):
      C(drum,ink,0,0,side*49,18,4)
      C(drum,steel,0,0,side*52,12,3)
      C(drum,teal,0,0,side*55,7,3)
- elif n==5:
-  # Canopy ribs, twin side scuttles and anti-glare engine louvers.
-  for side in [-1,1]:
-   for x in [-42,0,42]:
-    rivets(p,x,102,side*36,11,6,iv)
-   B(p,ink,52,114,side*28,4,30,3,1,.3)
-   B(p,iv,-84,100,side*18,26,4,4,1)
-   for j in range(4):B(p,steel,92+j*6,93,side*31,2.3,18,3,.9,.19)
-  for v in range(2):
-   a=anchors[n,2,v]
-   for side in [-1,1]:
-    for h in ([0,72] if v else [0]):
-     B(a,iv,-27,h+6.6,side*78,6,1.7,54,.7)
- elif n==6:
-  for s in [-1,1]:
-   B(p,iv,-85,109,s*13,73,5,2,1,-.12)
-   for j in range(3):B(p,gold,-109+j*8,112,s*14,4,20,2,1,-.35)
-   B(p,ink,27,94,s*47,4,56,4,1)
-   B(p,iv,4,69,s*43,42,4,5,2)
-   B(p,ink,-29,81,s*43,13,4,3,1)
-   if s<0:rim(p,-6,100,-47,24,sky)
-   for j in range(4):B(p,ink,-48+j*6,112,s*36,3,17,3,1,-.32)
-   O(p,milk,92,124,s*38,9,4,3,.55)
-  C(p,blue,0,152,0,19,9,'z')
-  C(p,steel,0,161,0,10,8,'z')
- elif n==7:
-  C(p,red,0,153,0,39,6,'z')
-  C(p,gold,0,65,0,40,5,'z')
-  rivets(p,0,115,47,19,8,iv)
-  for j in [-1,0,1]:B(p,ink,9*j,81,43,5,10,4,2)
-  for v in range(2):
-   for i in (1,2):
-    a=anchors[n,i,v]
-    C(a,ink,0,11,0,16,7,'z')
-    C(a,gold,0,52,0,25,4,'z')
-    for j in range(3):B(a,ink,0,68+6*j,22,17,3,3,1)
- elif n==8:
-  for x,f in [(-46,48),(6,55),(58,48)]:rivets(p,x,89,f+4,18,8,iv)
-  for j in range(4):B(p,ink,-28+10*j,139,22,5,14,3,1,-.18)
-  B(p,iv,21,139,22,18,6,3,1)
-  for k in [-1,1]:
-   B(p,teal,0,54,k*43,139,5,4,2)
-   for j in range(3):B(p,ink,-92+j*6,91,k*39,3,15,4,1)
-  C(p,steel,-121,85,0,19,7,'x')
- elif n==9:
-  for s in [-1,1]:
-   for j in range(4):
-    x=-23+35*j
-    if s<0:B(p,sky,x,113,s*37,22,20,6)
-    B(p,iv,x,113,s*40,2,20,2,.7)
-    B(p,blue,x,102,s*39,24,3,3,1)
-   for j in range(4):B(p,teal,-129+20*j,107,s*39,3,22,4,1)
-   B(p,teal,-97,118,s*39,72,4,4,2)
-   B(p,iv,11,56,s*47,73,5,4,2)
-   C(p,blue,118,68,s*42,7,4)
-   C(p,steel,118,68,s*45,4,3)
-  for v in (0,1):
-   a=anchors[n,1,v]
-   for dx in ([-18,18] if v else [0]):C(a,iv,dx,27,0,14,6,'z')
  elif n==10:
   head=child(p,'Head')
   for s in [-1,1]:
@@ -845,7 +616,8 @@ for n in range(21):
 # Functional finishing pass. Parts stay on their owning joint when removed.
 for n in range(21):
  p=roots['Forge%d'%n if n<20 else 'Classic']
- group=p.users_collection[0]
+ workshop_core.group=p.users_collection[0]
+ if 5<=n<=9:continue
  if n<5:
   # Paired work lamps recessed into the sun visor and split rear markers.
   x=-54 if n in (0,1,3) else 81
@@ -872,33 +644,6 @@ for n in range(21):
     for j in range(8):
      a=j*pi/4
      C(anchors[n,3,v],iv,14*cos(a),14*sin(a),52,1.65,2)
- elif n==5:
-  for v in (0,1):
-   a=anchors[n,1,v]
-   for side in (-1,1):
-    B(a,ink,-11,29,side*7,16,7,2,1,.34 if not v else 0)
-    B(a,iv,-11,29,side*8,9,3,2,1,.34 if not v else 0)
- elif n==6:
-  for s in (-1,1):
-   bar(p,ink,73,75,67,137,s*45,5)
-   O(p,milk,94,121,s*39,6,3,2,.44)
-  C(p,gold,0,180,0,7,4,'z')
- elif n==7:
-  for j in range(8):
-   a=pi*j/4
-   O(p,steel,40*cos(a),72,40*sin(a),2)
-  for v in (0,1):
-   for i in [1,2]:
-    C(anchors[n,i,v],ink,0,6,0,17,4,'z')
- elif n==8:
-  for j in [-1,1]:
-   B(p,ink,10,155,j*12,46,3,4,1)
-   for x in (-28,30):O(p,iv,x,144,j*21,3)
- elif n==9:
-  # Mooring posts with caps on the bow.
-  for side in (-1,1):
-   C(p,ink,124,102,side*31,5,13,'z')
-   C(p,steel,124,109,side*31,7,4,'z')
  elif n in (10,11,13):
   face=child(p,'Head')
   for s in (-1,1):
@@ -957,29 +702,186 @@ for n in range(21):
    B(a,ink,-43,114,s*37,29,7,4,2)
    for j in range(3):B(a,steel,-51+j*8,114,s*39,4,5,2,1)
    B(a,iv,100,56,s*42,19,6,4,1)
+# Model-specific contour and mechanism pass. Attach to the driving joint,
+# including both variants of a socket, before the material batching pass.
+def seam(parent,x,y,z,r,w,c,axis='y'):
+ # Revolved hollow trim instead of a painted disc.
+ bm=bmesh.new()
+ rot={'y':(pi/2,0,0),'z':(0,0,0),'x':(0,pi/2,0)}[axis]
+ rings=[]
+ for i in range(32):
+  t=i*pi/16
+  ring=[]
+  for j in range(8):
+   a=j*pi/4
+   ring.append(bm.verts.new(((r+w*cos(a))*cos(t),(r+w*cos(a))*sin(t),w*sin(a))))
+  rings.append(ring)
+ for i in range(32):
+  for j in range(8):
+   bm.faces.new([rings[i-1][j-1],rings[i][j-1],rings[i][j],rings[i-1][j]])
+ bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+ d=bpy.data.meshes.new('Rolled edge');bm.to_mesh(d);bm.free()
+ d.materials.append(paint(c))
+ for face in d.polygons:face.use_smooth=True
+ return obj('Rolled edge',parent,d,pt(x,y,z),rot)
+
+def panel_sector(parent,a,b,r0,r1,h0,h1,color):
+ bm=bmesh.new()
+ # Scalloped silk awning follows the cone; each stripe is a separate gore.
+ rows=[]
+ for i in range(7):
+  f=i/6;t=a+(b-a)*f
+  row=[]
+  for k in range(5):
+   u=k/4
+   r=r0+(r1-r0)*u
+   h=h0+(h1-h0)*u+2.3*sin(pi*f)*sin(pi*u)
+   row.append(bm.verts.new(pt(r*cos(t),h,r*sin(t))))
+  rows.append(row)
+ for i in range(1,7):
+  for k in range(1,5):
+   bm.faces.new([rows[i-1][k-1],rows[i][k-1],rows[i][k],rows[i-1][k]])
+ d=bpy.data.meshes.new('Canopy panel');bm.to_mesh(d);bm.free()
+ d.materials.append(paint(color))
+ for face in d.polygons:face.use_smooth=True
+ obj('Canopy panel',parent,d)
+
+for n in range(21):
+ p=roots['Forge%d'%n if n<20 else 'Classic']
+ workshop_core.group=p.users_collection[0]
+ if 5<=n<=9:continue
+ if n<=4:
+  # Separate wheel surrounds sit above the rotating tread, with rolled fender lips.
+  for side in [-1,1]:
+   for axle in [-78,78]:
+    B(p,ink,axle,68.3,side*53,58,4,20,1.8)
+    B(p,colours[n],axle,69,side*62,55,5,4,1.9)
+    for v in (0,1):
+     hub=anchors[n,int(axle>0),v]
+     seam(hub,0,0,side*60.4,25.3,.95,ink)
+     seam(hub,0,0,side*63.2,9.4,.9,iv)
+  if n==0:
+   # Twin hydraulic rams on the far side of the two articulated links.
+   main=child(p,'Boom')
+   stick=child(main,'Stick')
+   for jointNode,end in [(main,(65,77)),(stick,(72,-68))]:
+    X,H=end
+    bar(jointNode,ink,7,H*.08,X*.58,H*.58,-17,7)
+    bar(jointNode,steel,X*.58,H*.58,X*.91,H*.91,-17,4)
+    C(jointNode,steel,X,H,-17,7,4)
+   scoop=anchors[n,3,0]
+   for s in [-1,1]:
+    bar(scoop,ink,-12,-63,12,-61,s*33,3,2)
+  elif n==1:
+   arm=child(p,'Crane')
+   for side in [-1,1]:
+    seam(arm,152,91,side*20,10,1.35,gold)
+    seam(arm,0,0,side*24,11,1.2,steel)
+    bar(arm,ink,60,26,80,81,side*11,2)
+    bar(arm,ink,80,81,153,84,side*11,2)
+   for v in (0,1):
+    seam(child(anchors[n,3,v],'Cargo'),0,-6,11,6,1.1,ink)
+  elif n==2:
+   for v in (0,1):
+    bed=anchors[n,3,v]
+    for side in [-1,1]:
+     B(bed,steel,64,56,side*54,136,3,3,1)
+     for j in range(4):B(bed,ink,12+28*j,17,side*54,15,4,2,.9)
+  elif n==3:
+   for side in [-1,1]:
+    C(p,ink,11,108,side*37,7,5)
+    C(p,gold,11,108,side*40,4,3)
+   for i in range(-3,4):C(anchors[n,3,0],steel,80,-34,i*19,2.7,5,'x')
+  else:
+   for v in (0,1):
+    drum=anchors[n,3,v]
+    # Rim hoops are coaxial with the mixer, inside the support clearance.
+    for dx in [-42,42]:seam(drum,dx,0,0,41.5,1.8,iv,'x')
+ elif n==10:
+  head=child(p,'Head')
+  for side in [-1,1]:
+   C(head,blue,side*62,4,7,12,9,'x')
+   B(head,iv,side*32,28,32,17,3,4,1.4,side*.18)
+   for v in (0,1):
+    a=anchors[n,int(side>0),v]
+    seam(a,0,0,10,9,1.25,steel)
+  B(p,ink,0,44,30,43,9,4,2)
+  for x in (-12,0,12):O(p,mint,x,44,33,2.7)
+ elif n in [11,13]:
+  head=child(p,'Head')
+  if n==13:
+   C(p,ink,12,81,40,11,4)
+   C(p,mint,12,81,43,8,3)
+  for side in [-1,1]:
+   for i in range(2):seam(anchors[n,i,0],0,0,side*50,9,1.4,steel)
+  if n==11:
+   for side in [-1,1]:
+    O(anchors[n,3,0],rose,-34,-20,side*50,8,20,3,-.28)
+   O(head,rose,67,-20,4,6,5,9)
+  else:
+   for j in range(3):O(head,iv,44+8*j,-31,22,3.8,5,3)
+   for x in [-70,-47,-24]:O(p,lemon,x,90,39,4,4,2)
+ elif n==12:
+  for i,sg in enumerate([-1,1]):
+   for v in (0,1):
+    wing=anchors[n,i,v]
+    for k in range(4):
+     O(wing,teal,-62+26*k,31,sg*51,7,4,6)
+  for foot in [f for f in p.children if f.name.startswith('Bug foot')]:
+   C(foot,steel,0,0,6,6,6)
+ elif n==14:
+  for s in [-1,1]:
+   seam(p,s*36,155,18,12,1.45,ink)
+   C(p,red,s*36,123,0,12,7,'z')
+   for v in (0,1):seam(anchors[n,int(s>0),v],0,0,10,10,1.55,steel)
+ elif n==15:
+  # Clinker courses and a separately rotating axle trim.
+  for h,r in [(33,57.6),(95,43.4),(124,37.3)]:seam(p,0,h,0,r,1.7,oak,'z')
+  for v in (0,1):seam(anchors[n,0,v],0,0,14,14,2,gold)
+ elif n==16:
+  wheel=child(p,'Rim')
+  seam(wheel,0,0,0,64,1.9,teal)
+  seam(wheel,0,0,17,16,1.5,gold)
+  for i in range(4):
+   for v in (0,1):
+    car=anchors[n,i,v]
+    for side in [-1,1]:O(car,iv,side*17,-19,21,3,2,1.6)
+ elif n==17:
+  for j in range(18):
+   a=j*pi/9
+   panel_sector(p,a,a+pi/9,16,118,189,147,[gold,iv,fire,iv,teal,iv][j%6])
+  seam(p,0,20,0,125,2.6,iv,'z')
+  for j in range(3):
+   for v in (0,1):
+    pony=child(anchors[n,j,v],'Pony')
+    O(pony,gold,30,31,3,4,5,4)
+    for side in [-1,1]:seam(pony,-7,2,side*14,5,1,oak)
+ elif n==18:
+  for j in range(3):
+   for v in (0,1):
+    cup=anchors[n,j,v]
+    seam(cup,0,47,0,36,2,gold,'z')
+    seam(cup,0,8,0,28,1.4,iv,'z')
+  seam(p,0,17,0,145,2.1,gold,'z')
+ elif n==19:
+  seam(p,0,154,0,49,2.4,iv,'z')
+  for y,d in [(50,45),(112,34)]:seam(p,0,y,d+5,9.8,1.4,gold)
+  for v in (0,1):
+   for j in (1,2):
+    a=anchors[n,j,v]
+    if v:B(a,sky,0,28,0,21,4,27,1.7)
+    else:seam(a,0,0,0,22.5,1.75,iv,'z')
+ else:
+  a=child(p,'Chassis')
+  for side in [-1,1]:
+   B(a,steel,8,120,side*37,16,6,4,1.7)
+   for name in ['Rear','Front']:
+    seam(child(p,name+'Wheel'),0,0,side*65,24,1.5,ink)
+    seam(child(p,name+'Tire'),0,0,side*66,28,2,steel)
+  for x in [-1,0,1]:B(a,ink,121,54+x*6,0,7,3,41,1)
+
 # Batch each rigid piece by material offline, keeping axles and facial controls independent.
 bpy.context.view_layer.update()
-meshes={}
-def V(a):return [round(y,6)for y in (a.x,a.z,-a.y)]
-def record(name,offset):return dict(name=name,p=V(offset),q=[0,0,0,1],s=[1,1,1],children=[])
-def export(o,top=False):
- node=record(o.name,Vector((0,0,0)) if top else o.location)
- parts={}
- for kid in o.children:
-  if kid.type=='EMPTY':
-   node['children'].append(export(kid));continue
-  m=kid.matrix_local;normal=m.to_3x3().inverted().transposed();col=kid.data.materials[0].name[-6:]
-  data,indices=parts.setdefault(col,(bytearray(),bytearray()))
-  start=len(data)//24
-  for v in kid.data.vertices:data.extend(struct.pack('<6f',*V(m@v.co),*V((normal@v.normal).normalized())))
-  kid.data.calc_loop_triangles()
-  for tri in kid.data.loop_triangles:indices.extend(struct.pack('<3H',*[i+start for i in tri.vertices]))
- for col,(data,indices) in parts.items():
-  key=hashlib.sha256(data+indices).hexdigest()[:16]
-  meshes[key]={'vertices':base64.b64encode(data).decode(),'faces':base64.b64encode(indices).decode()}
-  piece=record('Enamel '+col,Vector((0,0,0)));piece.update(mesh=key,color=col)
-  node['children'].append(piece)
- return node
 # One catalogue per design, decoded on demand.
 catalog=json.loads((base/'Island/Workshop.json').read_text())
 project=base/'Island'
@@ -1001,7 +903,9 @@ for name,o in roots.items():
     position['y']=round(position['y']*250/260,2)
    if idx==1 and slotIndex>=6:position['y']=42
    if idx==12 and slotIndex<4:position['x']=-93 if slotIndex<2 else -9
-   position['y']=max(-88,min(88,position['y']))
+   # Reserve a four-unit inset for the nose-cone touch tile at the upper edge.
+   limit = 116-position['h']/2 if idx==7 and slotIndex<2 else 88
+   position['y']=max(-limit,min(limit,position['y']))
    if slotIndex%2:
     for ch in [a]+a.children_recursive:ch.hide_set(True);ch.hide_render=True
  if idx==20:
@@ -1011,7 +915,7 @@ for name,o in roots.items():
  o.location=((idx%5-2)*445,0,(2-idx//5)*289)
  o.rotation_euler.z=.29
 (project/'Workshop.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=1))
-group=bpy.data.collections.new('Display');scene.collection.children.link(group)
+group=workshop_core.group=bpy.data.collections.new('Display');scene.collection.children.link(group)
 def light(pos,power,rgb):
  l=bpy.data.lights.new('Softbox','SUN');l.energy=power;l.color=rgb;l.angle=.48
  o=obj('Panel',None,l,pos);o.rotation_euler=(-Vector(pos)).to_track_quat('-Z','Y').to_euler()

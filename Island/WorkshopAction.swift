@@ -26,6 +26,7 @@ struct WorkshopAction {
   }
   static let seconds: [Double] = [
     9.6, 8.6, 7.8, 7.5, 7.9, 9.5, 8.4, 8.1, 8.8, 8.2, 7.6, 7.8, 7.7, 8, 7.6, 7.9, 9.8, 8.5, 8.4, 9,
+    8.6, 8.2, 7.9, 8.1, 8.5, 9.2, 8.9, 8.1, 8.8, 8.4,
   ]
   static let cues = [
     ["伸出大臂", "挖起沙土", "抬高转运", "倒入料箱"],
@@ -48,6 +49,16 @@ struct WorkshopAction {
     ["木马上场", "绕着转台跑", "木马起伏", "转回原位"],
     ["茶杯出发", "绕圈旋转", "反向自转", "慢慢停稳"],
     ["夜幕降临", "灯光亮起", "巡照海湾", "引船入港"],
+    ["钢轮向前", "压平路面", "慢慢倒车", "回到起点"],
+    ["对准货物", "托起箱子", "运到前方", "放低货叉"],
+    ["开动双刷", "靠近落叶", "扫净路面", "慢慢停稳"],
+    ["驶到工位", "升起吊篮", "高处停留", "收回升降臂"],
+    ["刀盘启动", "伸出钻头", "旋转推进", "收回钻头"],
+    ["点燃火焰", "气球上升", "随风飘动", "缓缓降落"],
+    ["尾桨启动", "飞艇上升", "空中巡航", "下降减速"],
+    ["四桨加速", "垂直起飞", "向前飞行", "平稳降落"],
+    ["转动主帆", "顺风出发", "调整前帆", "迎风减速"],
+    ["风扇加速", "船身抬高", "贴水滑行", "缓缓停稳"],
   ]
   static func marks(_ model: Int) -> [Double] {
     switch model {
@@ -101,6 +112,28 @@ struct WorkshopAction {
     let x = WorkshopAction(4, mask, pour).travel - 150 + sin(Double(i) * 9.31) * 7
     return SIMD3(x - 52 * f, 70 - 65 * f * f, cos(Double(i) * 17.62) * 23)
   }
+  // The tool, load and telescoping actuator share the same displacement.
+  var stroke: Double {
+    switch id {
+    case 21: return 104 * (ramp(0.19, 0.46) - ramp(0.75, 0.98))
+    case 23: return 90 * (ramp(0.24, 0.55) - ramp(0.72, 0.98))
+    case 24: return 48 * (ramp(0.22, 0.68) - ramp(0.77, 1))
+    default: return 0
+    }
+  }
+  // Smooth acceleration and coast-down with zero angular speed at both ends.
+  var propellerTurn: Double {
+    let duration = 0.2
+    func ease(_ u: Double) -> Double {
+      let x = min(1, u / duration)
+      return duration * x * x * x * (1 - x / 2) + max(0, u - duration)
+    }
+    return (t <= 0.5 ? ease(t) : 1 - duration - ease(1 - t)) * 2 * .pi
+  }
+  // The drill cylinder spans local x=24...34. Hold the inboard face at 24.
+  var shaftScale: Double { 1 + stroke / 10 }
+  var shaftOffset: Double { 24 * (1 - shaftScale) }
+  var sailAngle: Double { 0.47 * sin(2 * .pi * t) }
   var travel: Double {
     switch id {
     case 0: return -221 + 36 * ramp(0, 0.15) + 94 * ramp(0.48, 0.69) - 94 * ramp(0.845, 1)
@@ -119,6 +152,16 @@ struct WorkshopAction {
     case 11: return -154 + 223 * ramp(0.16, 0.61) - 209 * ramp(0.69, 1)
     case 12: return -128 + 256 * ramp(0.22, 0.85)
     case 13: return -132 + 189 * ramp(0.13, 0.74)
+    case 20: return -108 + 216 * (ramp(0, 0.49) - ramp(0.51, 1))
+    case 21: return -116 + 34 * ramp(0, 0.19) + 163 * ramp(0.46, 0.75)
+    case 22: return -176 + 329 * ramp(0.12, 0.94)
+    case 23: return -92 + 107 * ramp(0, 0.24)
+    case 24: return -115 + 81 * ramp(0.38, 0.71)
+    case 25: return -89 + 178 * ramp(0.34, 0.89)
+    case 26: return -160 + 320 * ramp(0.18, 0.96)
+    case 27: return -108 + 216 * ramp(0.43, 0.76)
+    case 28: return -168 + 325 * ramp(0.12, 0.98)
+    case 29: return -190 + 368 * ramp(0.29, 0.97)
     case 14: return -111 + 220 * ramp(0, 0.53) - 172 * ramp(0.64, 1)
     default: return 0
     }
@@ -171,6 +214,11 @@ struct WorkshopAction {
     case 10: return abs(sin(travel * 0.063)) * 7
     case 11: return 47 * arc(0.4, 0.62) + abs(sin(travel * 0.054)) * 5
     case 12: return 146 * arc(0.22, 0.89) + 7 * sin(t * 33) * arc(0.22, 0.89)
+    case 25: return 124 * (ramp(0.19, 0.56) - ramp(0.73, 1))
+    case 26: return 36 + 112 * hover + 6 * sin(14 * t)
+    case 27: return (151 + 5 * sin(19 * t)) * hover
+    case 28: return 3 * sin(13 * t)
+    case 29: return 14 * (ramp(0.15, 0.36) - ramp(0.79, 1))
     case 13: return 30 * arc(0.29, 0.59) + abs(sin(travel * 0.061)) * 4
     default: return 0
     }

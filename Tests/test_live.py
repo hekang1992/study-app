@@ -42,7 +42,7 @@ class LiveTests(unittest.TestCase):
             self.assertLess(max(i for i, in struct.iter_unpack('<H', faces)), len(vertices) // 24)
 
     def test_solid_parts(self):
-        kits = json.loads((APP / 'Workshop.json').read_text())
+        kits = json.loads((APP / 'Workshop.json').read_text())[:20]  # legacy solids only
         expected = {'base' + str(kit['id']) for kit in kits}
         expected.update(p['image'] for kit in kits for p in kit['parts'])
         expected.update(['carrot', 'corn', 'tomato'])
@@ -90,7 +90,7 @@ class LiveTests(unittest.TestCase):
             self.assertLess(max(i for i, in struct.iter_unpack('<H',faces)),len(vertices)//24)
 
     def test_workshop_assemblies(self):
-        for key in ["Classic"] + ["Forge%d" % i for i in range(20)]:
+        for key in ["Classic"] + ["Forge%d" % i for i in range(30)]:
             lib = json.loads((APP / (key + '.json')).read_text())
             nodes = [lib["models"][key]]
             names = set()

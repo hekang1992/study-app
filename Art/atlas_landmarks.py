@@ -11,74 +11,8 @@ base = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(base / 'Art'))
 from mesh_export import visit, meshes, models
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.context.preferences.filepaths.save_version = 0
-scene = bpy.context.scene
-palette, roots = {}, {}
-cream, milk, ink, sky = 'fff1cc','fffaf1','234467','55c5de'
-honey, wood, red, leaf = 'ffb633','a85129','e84336','23895d'
-
-def start(name, x, y):
-    global group, parent
-    group = bpy.data.collections.new(name)
-    scene.collection.children.link(group)
-    parent = bpy.data.objects.new(name, None)
-    group.objects.link(parent)
-    parent.location = (x, y, 0)
-    roots[name] = parent
-
-def part(name, color, pos, bm, angles=(0,0,0), edge=0):
-    if edge:
-        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=edge, segments=3, profile=.5, affect='EDGES')
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    mesh = bpy.data.meshes.new(name)
-    bm.to_mesh(mesh)
-    bm.free()
-    for f in mesh.polygons: f.use_smooth = True
-    if color not in palette:
-        mat = bpy.data.materials.new('Glaze ' + color)
-        mat.diffuse_color = [pow(int(color[i:i+2],16)/255,2.2) for i in (0,2,4)] + [1]
-        mat.roughness = .39
-        palette[color] = mat
-    mesh.materials.append(palette[color])
-    node = bpy.data.objects.new(name,mesh)
-    group.objects.link(node)
-    node.parent = parent
-    node.location = pos
-    node.rotation_euler = angles
-
-def box(name,c,p,size,r=.025,a=(0,0,0)):
-    bm=bmesh.new()
-    bmesh.ops.create_cube(bm,size=1,matrix=Matrix.Diagonal((*size,1)))
-    part(name,c,p,bm,a,min(r,min(size)*.45))
-
-def ball(name,c,p,size,a=(0,0,0)):
-    bm=bmesh.new()
-    u,v=(10,6) if parent.name=='daisyPatch' else (16,10)
-    bmesh.ops.create_uvsphere(bm,u_segments=u,v_segments=v,radius=1,matrix=Matrix.Diagonal((*size,1)))
-    part(name,c,p,bm,a)
-
-def roundel(name,c,p,r,h,a=(0,0,0)):
-    bm=bmesh.new()
-    bmesh.ops.create_cone(bm,cap_ends=True,segments=28,radius1=r,radius2=r,depth=h)
-    part(name,c,p,bm,a,min(h*.3,r*.19,.035))
-
-def turned(name,c,p,profile,detail=32,warp=None):
-    bm=bmesh.new()
-    rings=[]
-    for r,h in profile:
-        ring=[]
-        for i in range(detail):
-            t=i*2*pi/detail
-            radius,z=warp(t,r,h) if warp else (r,h)
-            ring.append(bm.verts.new((radius*cos(t),radius*sin(t),z)))
-        if rings:
-            prev=rings[-1]
-            for i in range(detail):
-                bm.faces.new((prev[i-1],prev[i],ring[i],ring[i-1]))
-        rings.append(ring)
-    for ring in (rings[0],rings[-1]): bm.faces.new(ring)
-    part(name,c,p,bm)
+from island_shapes import (scene, roots, start, box, ball, roundel, turned,
+                           cream, milk, ink, sky, honey, wood, red, leaf)
 
 def house(barn):
     roof, tile, trim = (('c53730','ff6141','ffb239') if barn else ('215194','397bea','6ac6fb'))
@@ -93,6 +27,9 @@ def house(barn):
             box('Barrel tile',tile if j%2 else roof,(side*.48,(j-3)*.215,1.49),
                 (1.23,.207,.12),.058,angle)
         box('Gable border',cream,(side*.465,-.794,1.44),(1.26,.10,.16),.043,angle)
+        for i in range(3):
+            box('Tile lap',trim if i==1 else roof,(side*(.197+i*.278),0,1.79-i*.225),(.036,1.52,.051),.014,angle)
+        box('Pane divider',cream,(side*.494,-.710,.67),(.028,.025,.316),.01)
         box('Quoin',cream,(side*.71,-.59,.62),(.113,.10,1.03))
         box('Window frame',milk,(side*.494,-.61,.66),(.32,.09,.405))
         box('Window',ink,(side*.494,-.665,.66),(.259,.035,.333))
@@ -134,6 +71,9 @@ turned('Tiled spire',red,(0,0,1.26),[(.50,0),(.535,.038),(.527,.096),(.32,.322),
 roundel('Mast',wood,(0,0,2.00),.025,.447)
 ball('Finial',honey,(0,0,1.926),(.09,)*3)
 box('Pennant',sky,(.153,0,2.14),(.306,.05,.168),.024)
+for i in range(12):
+    a=i*pi/6
+    ball('Eave stud',honey,(.482*cos(a),.482*sin(a),1.269),(.042,.042,.036))
 start('orchardApple',-1.6,-1)
 turned('Dimpled apple','f33935',(0,0,0),[(.02,.026),(.122,.002),(.18,.026),(.24,.141),
     (.271,.272),(.252,.38),(.21,.444),(.14,.465),(.075,.449),(.018,.417)],30,
@@ -142,6 +82,7 @@ roundel('Stem',wood,(.014,0,.498),.023,.184,(0,.23,0))
 ball('Leaf',leaf,(.11,0,.54),(.135,.066,.042),(0,-.45,.1))
 ball('Glaze',milk,(-.117,-.194,.397),(.046,.014,.027),(.53,0,-.56))
 
+ball('Leaf vein','91c442',(.115,-.004,.574),(.097,.012,.012),(0,-.45,.1))
 start('picnicStack',1.2,-1)
 # Individual profiles meet at their support surfaces, including the lettuce's flat centre.
 turned('Plate',milk,(0,0,0),[(1.05,0),(1.26,.03),(1.48,.115),(1.51,.16),
@@ -163,6 +104,9 @@ for j in range(19):
     r=.75*((j+.5)/19)**.5
     ball('Sesame',cream,(r*cos(t),r*sin(t),1.594-.259*r*r-.107*r**4),
          (.071,.029,.017),(0,.55*r,t+.47*sin(t*3)))
+for i in range(18):
+    a=pi*i/9
+    ball('Rim dot','38afbf',(1.337*cos(a),1.337*sin(a),.174),(.038,.038,.017))
 start('daisyPatch',3,-1)
 for j,(x,y,h,c) in enumerate([(-.21,-.014,.229,'ff7391'),(0,.111,.314,honey),(.21,-.045,.184,milk)]):
     roundel('Stem',leaf,(x,y,h/2),.023,h)
@@ -171,6 +115,8 @@ for j,(x,y,h,c) in enumerate([(-.21,-.014,.229,'ff7391'),(0,.111,.314,honey),(.2
     for k in range(5):
         a=k*2*pi/5+j
         ball('Petal',c,(x+.071*cos(a),y+.071*sin(a),h+.028*sin(a)),(.072,.053,.053),(0,-.17,a))
+    for side in [-1,1]:
+        ball('Bud leaf','96cf50',(x+.065*side,y-.035,.095),(.067,.035,.031),(0,-.52*side,0))
     ball('Pollen',honey if c!=honey else wood,(x,y-.01,h+.036),(.058,)*3)
 
 # Small plots. The axle and paddles are independent so the game can turn them.
@@ -186,9 +132,12 @@ ball('Latch',honey,(.047,-.465,.312),(.026,)*3)
 for a in [-1.32,1.32]:
     for r,c,d in [(.117,wood,.372),(.083,sky,.39)]:
         roundel('Side glass',c,(d*sin(a),-d*cos(a),.655),r,.031,(pi/2,0,a))
+for i in range(9):
+    a=pi*i/4.5
+    ball('Cornice button',honey,(.406*cos(a),.406*sin(a),1.126),(.04,.04,.042))
 roundel('Spindle',wood,(0,-.43,.94),.067,.241,(pi/2,0,0))
 start('gardenSails',-3,-4.395)
-parent.location.z=.94
+roots['gardenSails'].location.z=.94
 for j in range(4):
     a=j*pi/2
     def sail_piece(label,c,x,h,size,front):
@@ -197,6 +146,7 @@ for j in range(4):
     sail_piece('Linen',milk,.093,.525,(.177,.052,.554),0)
     for k in range(3):
         sail_piece('Stitch',honey,.093,.34+.171*k,(.176,.015,.027),-.031)
+    sail_piece('Edge seam',wood,.17,.53,(.021,.022,.523),-.033)
     sail_piece('Tip','ff643b',.093,.766,(.182,.018,.067),-.034)
 roundel('Hub',red,(0,-.045,0),.135,.14,(pi/2,0,0))
 ball('Copper bolt',honey,(0,-.121,0),(.074,.049,.074))
@@ -210,6 +160,10 @@ for j in (0,1):
     z=.483+.476*j
     for r,c,d in [(.095,honey,.357-.065*j),(.068,ink,.377-.065*j)]:
         roundel('Porthole',c,(0,-d,z),r,.035,(pi/2,0,0))
+for j in range(8):
+    a=j*pi/4
+    roundel('Baluster',ink,(.363*cos(a),.363*sin(a),1.251),.012,.136)
+    box('Railing',ink,(.336*cos(a+pi/8),.336*sin(a+pi/8),1.317),(.022,.281,.021),.008,(0,0,a+pi/8))
 roundel('Gallery',ink,(0,0,1.14),.399,.098)
 roundel('Lantern floor',honey,(0,0,1.204),.28,.031)
 for i in range(6):
@@ -230,6 +184,35 @@ for j in range(6):
     ball('Water lily','ff86aa',(-.395+.056*cos(a),.429+.056*sin(a),.176),(.053,.028,.028),(0,-.30,a))
 ball('Lily centre',honey,(-.395,.429,.197),(.041,.041,.025))
 
+for i in range(3):
+    ball('Ripple',milk,(.28+i*.095,.44-.04*i,.117),(.061,.015,.008))
+
+# Farm crops share one mesh per material and a contact point at soil level.
+start('carrot',-3,-6)
+turned('Root','ff891f',(0,0,0),[(.019,.005),(.083,.077),(.187,.29),(.319,.67),(.394,1.04),(.383,1.209),(.273,1.327),(.065,1.38)],36)
+for j in range(4):
+    ball('Root groove','db5419',((1 if j%2 else -1)*.061,-[.171,.258,.32,.374][j],.33+j*.236),(.114,.019,.023))
+for i in range(5):
+    t=2*pi*i/5
+    ball('Leaf','42a747' if i%2 else '7abb2c',(.115*cos(t),.115*sin(t),1.565),(.09,.07,.33),(0,.36,t))
+start('tomato',0,-6)
+turned('Tomato','ef4230',(0,0,0),[(.1,.009),(.348,.038),(.563,.174),(.691,.419),(.70,.705),(.647,.899),(.499,1.079),(.299,1.172),(.052,1.095)],42,
+    lambda t,r,z:(r*(1+.052*cos(t*6)),z))
+for i in range(6):
+    a=i*pi/3
+    ball('Calyx','42933c',(.23*cos(a),.23*sin(a),1.177),(.248,.086,.042),(0,.17,a))
+roundel('Stalk','42842d',(0,0,1.241),.047,.223,(0,.24,0))
+ball('Reflection','ff9c76',(-.327,-.544,.884),(.102,.03,.052),(.4,-.2,-.5))
+start('corn',3,-6)
+turned('Cob','ffb432',(0,0,0),[(.14,.025),(.312,.239),(.331,1.102),(.25,1.386),(.028,1.536)])
+for j in range(8):
+    for i in range(10):
+        t=2*pi*i/10+j*.047
+        r=.327-.011*(j-4)**2 if j>=5 else .309
+        ball('Kernel',['ffd14e','ffbf30','ffdf6c'][(i+j*3)%3],(r*cos(t),r*sin(t),.268+j*.158),(.118,.113,.119),(0,0,t))
+for s in [-1,1]:
+    ball('Husk','48a73e',(s*.256,-.106,.43),(.192,.295,.51),(0,.53*s,0))
+    ball('Silk','a5d740',(s*.267,-.372,.412),(.033,.029,.37),(0,.58*s,0))
 bpy.context.view_layer.update()
 bpy.ops.wm.save_as_mainfile(filepath=str(base/'Blender/13_IslandLandmarks.blend'),compress=True)
 # Batch only the runtime export. No loss of editability of the Blender original.

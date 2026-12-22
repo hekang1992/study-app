@@ -103,7 +103,11 @@ for n,m in enumerate(models):
    start=len(data)//24
    for v in ob.data.vertices:data.extend(struct.pack('<6f',*vec(mat@v.co),*vec((normal@v.normal).normalized())))
    ob.data.calc_loop_triangles()
-   for tri in ob.data.loop_triangles:ix.extend(struct.pack('<3H',*[i+start for i in tri.vertices]))
+   for tri in ob.data.loop_triangles:
+    ids=[i+start for i in tri.vertices]
+    # Test the quantized coordinates actually delivered to SceneKit.
+    a,b,c=[Vector(struct.unpack_from('<3f',data,i*24)) for i in ids]
+    if (b-a).cross(c-a).length_squared>0:ix.extend(struct.pack('<3H',*ids))
    ob.parent=groupNode;ob.matrix_parent_inverse=Matrix.Identity(4);ob.matrix_basis=mat;ob.hide_render=False;ob.hide_set(False)
   def node(title):return dict(name=title,p=[0,0,0],q=[0,0,0,1],s=[1,1,1],children=[])
   chunk=node(tag);chunks[tag]=chunk
@@ -112,7 +116,7 @@ for n,m in enumerate(models):
    meshes[key]=dict(vertices=base64.b64encode(data).decode(),faces=base64.b64encode(ix).decode())
    part=node('Enamel '+color);part['p']=delta;part.update(mesh=key,color=color);chunk['children'].append(part)
  (out/f'Loose{n}.json').write_text(json.dumps(dict(meshes=meshes,models=chunks),separators=(',',':')))
-(out/'ModuleList.json').write_text(json.dumps(items,ensure_ascii=False,indent=1))
+(out/'ModuleList.json').write_text(json.dumps(items+[part for part in existing if part['kit']>20],ensure_ascii=False,indent=1))
 print('EXPORTED',len(items),'detachable modules',flush=True)
 cam=scene.camera;cam.location=(0,-6400,0);cam.rotation_euler=(pi/2,0,0)
 cols=16;rows=math.ceil(len(items)/cols)
