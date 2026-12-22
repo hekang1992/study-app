@@ -35,6 +35,9 @@ struct BuilderView: UIViewRepresentable {
   var bits = [SCNNode](), extras = [SCNNode]()
   var cameraX = 0.0, cameraY = 95.0
   var previous = [Int?]()
+  // Resolve rig paths once on a socket change. The display link only reads the four nodes.
+  var fitted = [SCNNode?](repeating: nil, count: 4)
+  var fishTails = [SCNNode?]()
   var hideVacancies = false
   private var lastViewport = CGSize.zero
   override func layoutSubviews() {
@@ -102,7 +105,7 @@ struct BuilderView: UIViewRepresentable {
     }
     self.move = move
     playback = (origin, offset, duration)
-    select(slots)
+    selectSlots(slots)
     if link == nil {
       let l = CADisplayLink(target: self, selector: #selector(refresh(_:)))
       l.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
@@ -198,12 +201,13 @@ struct BuilderView: UIViewRepresentable {
     }
     if show {
       designStage()
+      if id == 8 { fishTails = extras.map { $0.childNode(withName:"Tail pivot", recursively:true) } }
       optimizeStage()
     }
   }
   required init?(coder: NSCoder) { fatalError("Use FoundryView.init") }
   func one(_ k: String) -> SCNNode? { joints[k]?.first }
-  func select(_ slots: [Int?]) {
+  func selectSlots(_ slots: [Int?]) {
     guard previous != slots else { return }
     for i in 0..<4 {
       for v in 0...1 {
@@ -212,6 +216,7 @@ struct BuilderView: UIViewRepresentable {
         node?.opacity = slots[i] == nil ? 0.165 : 1
       }
     }
+    fitted = (0..<4).map { one("S\($0)\(slots[$0] ?? 0)") }
     previous = slots
     previousFrame = nil
   }
@@ -223,7 +228,7 @@ struct BuilderView: UIViewRepresentable {
       SCNTransaction.commit()
       setNeedsDisplay()
     }
-    select(slots)
+    selectSlots(slots)
     previousFrame = (phase, yaw)
     let mask = slots.enumerated().reduce(0) { $0 | (($1.element ?? 0) << $1.offset) }
     let a = WorkshopAction(id, mask, phase)

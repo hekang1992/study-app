@@ -11,7 +11,7 @@ extension FoundryView {
       SCNTransaction.commit()
       setNeedsDisplay()
     }
-    func slot(_ i: Int) -> SCNNode? { one("S\(i)\(previous[i] ?? 0)") }
+    func slot(_ i: Int) -> SCNNode? { fitted[i] }
     func alternate(_ i: Int) -> Bool { previous[i] == 1 }
     func z(_ i: Int, _ v: Double) { slot(i)?.eulerAngles.z = Float(v) }
     func x(_ i: Int, _ v: Double) { slot(i)?.eulerAngles.x = Float(v) }
@@ -248,7 +248,7 @@ extension FoundryView {
       for (i, fish) in extras.enumerated() {
         let n = Double(i)
         fish.position = SCNVector3(193 * cos(0.45 * t + n), 17 + 24 * sin(t + n), -130 - 12 * n)
-        fish.childNode(withName: "Tail pivot", recursively: true)?.eulerAngles.y = Float(
+        fishTails[i]?.eulerAngles.y = Float(
           0.5 * sin(5 * t + n))
       }
     }
@@ -271,7 +271,13 @@ extension FoundryView {
       beam.eulerAngles = SCNVector3(-1.476, pos, 0)
       beam.opacity = CGFloat(u)
     }
-    let bucket = id == 0 ? one(previous[3] == 1 ? "S31" : "S30") : nil
+    switch id {
+    case 0, 2, 3, 4, 7, 9, 15, 20, 22, 24, 28, 29: break
+    default:
+      if bits.first?.isHidden == false { for particle in bits { particle.isHidden = true } }
+      return
+    }
+    let bucket = id == 0 ? fitted[3] : nil
     let releasedArm =
       id == 0 && d.delivered
       ? WorkshopAction(0, previous[3] == 1 ? 8 : 0, d.scoopPose).excavator : nil
@@ -348,7 +354,7 @@ extension FoundryView {
         scale = 5 * speed * (1 - f)
       default: break
       }
-      b.isHidden = scale < 0.01
+      if b.isHidden != (scale < 0.01) { b.isHidden = scale < 0.01 }
       if !b.isHidden {
         b.position = p
         b.simdScale = SIMD3(repeating: Float(scale))

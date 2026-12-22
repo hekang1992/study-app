@@ -290,7 +290,7 @@ private struct Playground: UIViewRepresentable {
     return view
   }
   func updateUIView(_ view: FoundryView, context: Context) {
-    view.select(slots)
+    view.selectSlots(slots)
     view.repaint(paint)
     pilot.reduced = reduced
   }

@@ -115,7 +115,135 @@ def cab(x,bottom,w,h,d):
         wiper.rotation_euler.x=.49
         C(trim,metal,x+w/2,bottom+24,side*15+8,2,3,'x')
 
+def access_panel(x,h,w,ht,side=-1,accent=metal):
+    d=depth(x,h,side)
+    if d is None:return
+    B(trim,navy,x,h,side*d,w,ht,3,1.45)
+    B(trim,accent,x,h,side*(d+1.65),w-3,ht-3,1.5,.72)
+    for sign in [-1,1]:
+        C(trim,navy,x+sign*(w*.5-5),h,side*(d+2.6),1.7,1.1)
+    B(trim,coal,x,h,side*(d+2.8),w*.39,3,1.1,.54)
+
+def sole(x,h,f,w,d,col):
+    # A low-profile removable cover with two runners and a torque strip.
+    B(trim,navy,x,h-.7,f,w,2.4,d,1.16)
+    B(trim,col,x,h-2.1,f,w-5,1.2,d-5,.58)
+    for s in [-1,1]:
+        B(trim,metal,x,h-2.9,f+s*(d/2-6),w-9,1.4,2,.65)
+        for u in [-1,1]:
+            C(trim,navy,x+u*(w/2-7),h-3.3,f+s*(d/2-6),1.55,1.2,'z')
+
+def frame_rails(i):
+    # The rails mount on the lower face, inside the swept tyre envelopes.
+    x,y,_,r={17:(0,28.5,0,0),35:(0,28.5,0,1),52:(0,28.5,0,2),
+        70:(0,28.5,0,3),90:(0,28.5,0,4),267:(2,27,0,5),
+        277:(-49,40,0,6),287:(-36,40,0,7),299:(-26,40,0,8),
+        310:(0,40,0,9),321:(-44,40,0,10)}[i]
+    c=[mint,red,blue,'70b658',gold,red,gold,'ff942d',mint,red,blue][r]
+    length=[190,188,180,193,178,178,126,137,168,206,169][r]
+    # Terminate the subframe before each axle carrier.
+    if i in (267,277,287,299,310,321):
+        x,length={267:(0,94),277:(-35,64),287:(-37,65),299:(-25,104),310:(0,126),321:(-44,88)}[i]
+    for s in (-1,1):
+        B(trim,coal,x,y-1.75,s*21,length,5,7,2)
+        B(trim,metal,x,y-4.5,s*21,length-9,1.2,2,.55)
+    for a in (-1,1):
+        B(trim,navy,x+a*length*.28,y-3,0,8,6,51,2)
+        for side in (-1,1):
+            C(trim,metal,x+a*length*.28,y-6,side*21,2.1,2,'z')
+    sole(x,y,0,38+4*(r%3),30,c)
+    for n in (-1,0,1):
+        B(trim,navy,x+7*n,y-3,0,3,1.4,11,.6)
+
+def refine(i):
+    if i in (17,35,52,70,90,267,277,287,299,310,321):frame_rails(i)
+    elif i in (18,36,53,71,91):
+        x=81 if i in (53,91) else -54
+        rake=[12,9,15,6,13][[18,36,53,71,91].index(i)]
+        # Wipers follow the rake of each cab; a gasket runs across the glass.
+        for sign in (-1,1):
+            B(trim,navy,x+46-rake*.5,114,sign*31,3.3,37,3,1.4,rake/40)
+            for n in range(7):
+                h=103+n*1.59
+                O(trim,navy,x+46.3-rake*(h-94)/40,h,sign*14+8-2.8*n,1.37,1.32,2.55)
+            C(trim,metal,x+46-rake*.23,103,sign*14+8,2.3,2.8,'x')
+        B(trim,navy,x+43-rake*.5,113,0,6,36,3,1.5,rake/40)
+    elif i==94:
+        for s in [-1,1]:
+            row(-44,103,-27,107,4,1.15,s,white)
+            row(38,72,62,72,5,1.2,s,metal)
+    elif i==108:
+        for s in [-1,1]:
+            row(39,74,63,81,6,1.2,s,metal)
+            row(-42,113,-28,114,4,1.2,s,white)
+    elif i==120:
+        for s in [-1,1]:
+            for x in [-23,23]:
+                row(x,86,x,125,6,1.18,s,metal)
+    elif i==131:
+        for s in [-1,1]:
+            row(-48,113,44,113,10,1.25,s,white)
+            row(60,75,73,74,4,1.35,s,navy)
+    elif i==151:
+        sole(0,15,0,83,18,coal)
+    elif i==166:
+        access_panel(0,80,57,39,-1,metal)
+        louvre(0,108,32,14,-1)
+        row(-18,53,18,53,5,1.7,-1,gold)
+    elif i==176:
+        badge(-14,92,10,red,-1)
+        access_panel(-17,109,25,10,-1,white)
+    elif i==179:
+        for s in (-1,1):row(-13,64,15,70,5,1.25,s,gold)
+    elif i==199:
+        for x in (-26,-16,-6):
+            d=depth(x,91,-1)
+            if d: O(trim,gold,x,91,-d,5,4,2)
+        row(-26,114,-3,114,6,1.5,-1,white)
+    elif i==200:
+        for s in [-1,1]:
+            row(20*s,108,60*s,93,6,2.5,-1,white)
+            row(25*s,96,55*s,85,4,1.6,-1,'ffb986')
+    elif i==211:
+        for x in [-23,23]:port(x,70,9,-1)
+        row(-43,31,43,31,12,1.7,-1,gold)
+    elif i==222:
+        access_panel(0,9,62,12,-1,gold)
+        for s in [-1,1]:row(44*s,9,82*s,9,6,1.6,-1,white)
+    elif i in [234,244,254]:
+        radius,y={234:(129,8),244:(146,6),254:(63,9)}[i]
+        forms.hoop(trim,metal,(0,y,0),radius,1.42,axis='y')
+        for j in range(16):
+            a=pi*j/8
+            O(trim,gold if j%2 else white,radius*cos(a),y,radius*sin(a),2.25)
+    elif i==255:
+        for h in [52,77,102]:port(0,h,7,-1)
+    elif i in (335,336):
+        for s in (-1,1):
+            B(trim,oak,17*s,16,0,3,32,43,1)
+            for side in (-1,1):
+                C(trim,gold,17*s,23,22*side,2,2)
+    elif i in (349,350):
+        for side in (-1,1):
+            B(trim,navy,10,26,side*22,101,2,2,.9)
+            for x in (-12,11,34):B(trim,metal,x,30,side*22,1.6,23,1.6,.75)
+    elif i==353:
+        for s in (-1,1):
+            row(-21,72,22,72,6,1.0,s,metal)
+    elif i==368:
+        for s in (-1,1):
+            row(-83,50,91,50,15,1.25,s,white)
+    elif i==378:
+        for s in (-1,1):
+            for j in range(-5,5):
+                x=21*j
+                for h in (17,33):
+                    d=depth(x,h,s)
+                    if d:B(trim,coal,x,h,s*d,3,14,2,.95)
+
+
 def shape(i):
+    refine(i)
     if i in [18,36,53,71,91]:
         x=81 if i in (53,91) else -54
         for s in [-1,1]:
@@ -127,17 +255,17 @@ def shape(i):
             B(trim,navy,x-24,108,s*44,14,2.2,1.5,.7)
     elif i in [19,37,54,72,92]:
         x=81 if i in (54,92) else -54
-        B(trim,navy,x+7,153,0,44,4,41,1.8)
-        B(trim,metal,x+7,155,0,38,2.5,36,1)
-        for k in range(-2,3):B(trim,coal,x+7+k*6,156.6,0,3,1.5,26,.65)
+        B(trim,navy,x+32,153,0,19,4,34,1.8)
+        B(trim,metal,x+32,155,0,16,2.5,31,1)
+        for k in [-1,0,1]:B(trim,coal,x+32+k*4,156.6,0,2,1.5,25,.65)
     elif i in [0,20]:
-        if i==0:row(96,100,142,153,7,2)
+        if i==0:row(106,112,142,153,6,1.65)
         else:row(60,106,155,161,10,1.6)
     elif i==50:
         for s in [-1,1]:row(-102,139,9,139,11,1.6,s)
     elif i==94:
         for s in [-1,1]:
-            row(-59,75,66,75,14,1.2,s)
+            row(37,85,67,85,5,1.2,s)
             badge(-42,93,11,blue,s)
     elif i==108:
         for s in [-1,1]:
@@ -155,20 +283,20 @@ def shape(i):
     elif i==151:
         for s in [-1,1]:
             row(-107,46,98,46,20,1.45,s)
-            for x in [-63,-40,47,70]:port(x,60,7,s)
+            for x in [-92,99]:port(x,59,5,s)
     elif i==166:
-        louvre(0,71,31,18)
-        for x in [-35,35]:row(x,59,x,82,3,2)
+        row(-18,104,18,104,5,1.15,1,white)
+        for x in [-35,35]:row(x,84,x,96,3,1.4)
     elif i==176:
         badge(-13,93,11,red)
-        row(-45,73,3,73,6,2,c=gold)
+        row(-36,108,1,108,5,1.4,c=gold)
     elif i==179:
         for s in [-1,1]:
             for x in [-71,-47,-23]:port(x,69,6,s)
             row(-79,96,-33,96,6,1.8,s,gold)
     elif i==199:
         for s in [-1,1]:
-            for x,h in [(-48,101),(-31,105),(-14,101),(-23,92)]:
+            for x,h in [(-28,109),(-17,112),(-6,109),(-14,99)]:
                 d=depth(x,h,s)
                 if d:O(trim,gold if h<101 else mint,x,h,s*d,5,4,2)
     elif i==200:
@@ -180,8 +308,8 @@ def shape(i):
         row(-24,117,24,117,6,1.6,c=gold)
     elif i==211:
         for x in [-32,32]:port(x,52,8)
-        row(-43,24,-22,24,4,1.45)
-        row(22,24,43,24,4,1.45)
+        row(-16,18,-7,18,3,1.15)
+        row(7,18,16,18,3,1.15)
     elif i in [222,233,244]:
         width,h,r={222:(80,9,3.5),233:(117,138,4.2),244:(134,12,4.6)}[i]
         for s in [-1,1]:
@@ -196,9 +324,9 @@ def shape(i):
         for s in [-1,1]:row(-29,33,29,33,9,1.5,s)
     elif i==268:
         for s in [-1,1]:
-            B(trim,navy,46,112,s*42,3,39,2,1)
-            for j in (0,7):B(trim,ice,54+j,114,s*42.5,3,18,1,.45,-.46)
-            row(31,92,84,92,7,1.3,s)
+            B(trim,navy,61,112,s*42,3,39,2,1)
+            for j in (0,7):B(trim,ice,67+j,114,s*42.5,3,18,1,.45,-.46)
+            row(52,92,84,92,5,1.3,s)
     elif i in (283,284,292,304,315,326,383,384):
         cab(*{283:(-15,80,72,69,37),284:(-15,80,78,69,37),292:(-15,80,77,78,37),
               304:(43,80,78,69,37),315:(94,80,61,59,37),326:(4,80,74,69,37),
@@ -224,11 +352,11 @@ def shape(i):
         for s in [-1,1]:
             row(-71,111,12,111,10,1.4,s,white)
             row(58,111,108,111,7,1.4,s,white)
-            for x in [-31,-10,11]:port(x,129,6,s)
+            for x in [-52,-29,-6]:port(x,135,5,s)
     elif i==353:
         for s in [-1,1]:
             row(-28,89,27,89,7,1.3,s,metal)
-            for x in [-43,42]:port(x,78,6.5,s)
+            for x in [-13,13]:port(x,94,4.5,s)
         B(trim,navy,8,101,0,41,5,30,2.5)
         B(trim,mint,8,104,0,28,3,18,1.4)
     elif i==368:
@@ -266,11 +394,13 @@ def add_assembly(n,parent,offset):
 def save(name,doc):
     (out/(name+'.json')).write_text(json.dumps(doc,ensure_ascii=False,separators=(',',':')))
 
-mounts={0:'Boom',20:'Crane',50:'S30',268:'Chassis',283:'S20',284:'S21',
+mounts={267:'Chassis',335:'S00',336:'S01',349:'S20',350:'S21',0:'Boom',20:'Crane',50:'S30',268:'Chassis',283:'S20',284:'S21',
         306:'S20',307:'S21',337:'S10',338:'S11',383:'S10',384:'S11'}
 targets=[0,18,19,20,36,37,50,53,54,71,72,91,92,94,108,120,131,151,166,176,179,199,200,
          211,222,233,244,255,268,277,283,284,287,292,299,304,306,307,310,315,321,326,
          337,338,343,353,368,379,383,384]
+targets += [17,35,52,70,90,234,254,267,335,336,349,350]
+assert len(set(targets))==len(targets)
 hidden=[]
 layouts=[]
 for k in list(range(20))+list(range(21,31))+[20]:
@@ -341,5 +471,6 @@ bpy.ops.wm.save_as_mainfile(filepath=str(base/'Blender/17_WorkshopDetails.blend'
 if '--publish' in sys.argv:
     for name in ['Classic']+['Forge'+str(n) for n in range(30)]+['Loose'+str(n) for n in range(31)]:
         (app/(name+'.json')).write_bytes((out/(name+'.json')).read_bytes())
+if '--mesh-only' in sys.argv: sys.exit(0)
 scene.render.filepath=str(out/'sheet.png')
 bpy.ops.render.render(write_still=True)
