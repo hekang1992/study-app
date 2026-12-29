@@ -67,6 +67,7 @@ struct AnimalLodge: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduce
   @AppStorage("lodgeStegosaurus") private var stego = false
+  @State private var school = false
   @State private var selection: MeadowAnimal?
   @State private var zoom = 1.0
   @State private var yaw = 0.0
@@ -167,6 +168,7 @@ struct AnimalLodge: View {
     }
     .ignoresSafeArea().statusBarHidden().persistentSystemOverlays(.hidden)
     .buttonStyle(Pop())
+    .fullScreenCover(isPresented: $school) { AnimalSchool() }
     .accessibilityAction(.escape, back)
     .onDisappear { IslandAudio.shared.stop() }
   }
@@ -211,10 +213,19 @@ struct AnimalLodge: View {
         }
         LodgeCast(size: CGSize(width: w, height: h), stego: stego)
           .frame(width: w, height: h).allowsHitTesting(false).accessibilityHidden(true)
-        Text("点一下房间，看看小伙伴")
-          .font(.system(size: max(14, 39 * sy), weight: .bold, design: .rounded))
-          .padding(.horizontal, max(15, 46 * sx)).frame(height: max(24, 82 * sy)).toy()
-          .position(x: w / 2, y: h * 0.935)
+        HStack(spacing: max(12, 36 * sx)) {
+          Text("点房间看伙伴").padding(.horizontal, max(14, 36 * sx))
+            .frame(height: max(29, 74 * sy)).toy()
+          Button {
+            IslandAudio.shared.stop()
+            school = true
+          } label: {
+            Label("动物幼儿园", systemImage: "graduationcap.fill")
+              .padding(.horizontal, max(18, 45 * sx)).frame(height: max(44, 94 * sy)).toy(true)
+          }.accessibilityIdentifier("animal-school")
+        }
+        .font(.system(size: max(15, 40 * sy), weight: .heavy, design: .rounded))
+        .position(x: w / 2, y: min(h * 0.935, h - 28))
       }.frame(width: w, height: h)
     }
   }

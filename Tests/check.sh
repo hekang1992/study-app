@@ -28,6 +28,7 @@ run_suite IslandCircuit IslandCircuit Island/AtlasLayout.swift
 run_suite DockBoard Dock
 run_suite AtlasMotion AtlasMotion
 run_suite MeadowWalk Meadow Island/AtlasLayout.swift
+run_suite SchoolRound AnimalSchool Island/MeadowWalk.swift Island/AtlasLayout.swift
 swiftc -module-cache-path work/FarmModuleCache Island/AtlasLayout.swift Island/AtlasMotion.swift Tests/AtlasLayoutSamples.swift -o work/AtlasLayoutSamples
 work/AtlasLayoutSamples | python3 Tests/atlas_clearance.py
 run_suite CanalBoard Canal

@@ -8,6 +8,7 @@ struct Parents: View {
   @State private var answer = ""
   @State private var retry = false
   @State private var open = false
+  @AppStorage(SchoolRecord.key) private var schoolData = Data()
   @AppStorage(MeadowSelection.key) private var animals = MeadowSelection.all
   var body: some View {
     @Bindable var options = play
@@ -32,6 +33,13 @@ struct Parents: View {
                 }
               }
               .accessibilityIdentifier("meadow-settings")
+            }
+            Section("动物幼儿园 · 本机累计") {
+              let record = SchoolRecord(data: schoolData)
+              ForEach(SchoolGame.allCases, id: \.self) { game in
+                LabeledContent(game.title, value: "完成 \(record.total(game)) 轮 · 其中 \(record.withHelp(game)) 轮用过提示")
+              }
+              Text("只记录完成的轮次。再看一次和小手引导都算提示，重听题目不算。").font(.footnote)
             }
             Section("探索记录 · 仅保存在本机") {
               ForEach(Place.stops) { item in
