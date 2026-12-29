@@ -18,6 +18,11 @@ struct MachineGame: View {
   @State private var lab = MachineLab.load()
   @State private var history: [Machine] = []
   @State private var start: Date?
+  @State private var runningCar = Machine()
+  @State private var shaft = 0.0
+  @State private var throttle = 0.0
+  @State private var target = 0.0
+  @State private var lastTick: Date?
   @State private var challenge = MachineExperiment.drive
   @GestureState private var drag: (part: MachinePart, at: CGPoint)?
 
@@ -28,13 +33,46 @@ struct MachineGame: View {
   var body: some View {
     GeometryReader { area in
       ZStack {
-        TimelineView(.animation(minimumInterval: 1 / 40, paused: start == nil || reduced)) {
-          frame in
-          let elapsed = start.map { reduced ? 1.67 : frame.date.timeIntervalSince($0) } ?? 0
-          machine(at: elapsed)
+        TimelineView(
+          .animation(
+            minimumInterval: 1.0 / 60, paused: start == nil || (target == 0 && throttle == 0))
+        ) { frame in
+          machine(at: shaft)
+            .onChange(of: frame.date) { _, now in
+              let dt = max(0, min(0.05, now.timeIntervalSince(lastTick ?? now)))
+              lastTick = now
+              throttle += (target - throttle) * (1 - exp(-dt * 8))
+              if abs(throttle - target) < 0.001 { throttle = target }
+              shaft += dt * throttle * 10
+            }
         }
         tools
-        tray
+        if start == nil {
+          tray
+        } else {
+          HStack(spacing: 14) {
+            Button {
+              target = 0
+            } label: {
+              Label("刹车", systemImage: "hand.raised.fill").frame(width: 105, height: 57).toy(
+                target == 0)
+            }
+            Button {
+              target = 0.38
+            } label: {
+              Label("慢慢开", systemImage: "tortoise.fill").frame(width: 115, height: 57).toy(
+                target == 0.38)
+            }
+            Button {
+              target = 1
+            } label: {
+              Label("加速", systemImage: "hare.fill").frame(width: 105, height: 57).toy(target == 1)
+            }
+            Button(action: test) {
+              Label("停车", systemImage: "wrench.fill").frame(width: 110, height: 57).toy()
+            }
+          }.foregroundStyle(Color.ink).position(x: 350, y: 252)
+        }
         if let drag {
           MachinePartArt(part: drag.part)
             .position(drag.at).allowsHitTesting(false)
@@ -48,15 +86,13 @@ struct MachineGame: View {
     }
     .onChange(of: phase) { _, next in if next != .active { start = nil } }
     .onAppear { challenge = experiments.first { !lab.discoveries.contains($0) } ?? .drive }
-    .task(id: start) {
-      guard start != nil else { return }
-      try? await Task.sleep(for: .seconds(Machine.duration))
-      if !Task.isCancelled { start = nil }
-    }
   }
 
   private func machine(at seconds: Double) -> some View {
-    let frame = ClassicFrame(lab.machine, seconds: seconds, reduced: reduced)
+    let frame = ClassicFrame(
+      start == nil ? lab.machine : runningCar, seconds: start == nil ? 0 : seconds,
+      reduced: reduced,
+      throttle: start == nil ? nil : throttle)
     return ZStack {
       ClassicRig(frame: frame)
         .allowsHitTesting(false).accessibilityHidden(true)
@@ -230,14 +266,25 @@ struct MachineGame: View {
       IslandAudio.shared.play("tap")
       return
     }
-    let result = lab.machine.experiment
-    if result != .noPower { start = Date() }
+    // Lend missing parts only for this run. Discovery and saves use the actual build.
+    var car = lab.machine
+    if car[.motor] == nil { _ = car.install(.motor) }
+    if car[.drive] == nil { _ = car.install(.belt) }
+    for axle in [MachineSocket.rear, .front] where car[axle] == nil {
+      _ = car.install(.wheel, at: axle)
+    }
+    runningCar = car
+    shaft = 0
+    throttle = 0
+    target = 0.38
+    lastTick = nil
+    start = Date()
     if lab.record() {
       lab.save()
       play.recordFreePlay()
-      play.tell("新发明 · " + result.title, sound: "win")
+      play.tell("新发明 · " + car.experiment.title, sound: "win")
     } else {
-      play.tell(result.title, sound: result == .noPower ? "wood" : "gear")
+      IslandAudio.shared.play("gear")
     }
   }
 }

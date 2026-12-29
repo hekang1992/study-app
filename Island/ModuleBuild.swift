@@ -1,10 +1,22 @@
 import Foundation
 
+// Classic owns saved template 20, but does not have a Workshop.json entry.
+enum TemplateID {
+  static let classic = 20
+  static func fromModel(_ id: Int) -> Int { id < classic ? id : id + 1 }
+  static func model(_ kit: Int) -> Int {
+    precondition(kit != classic)
+    return kit < classic ? kit : kit - 1
+  }
+}
+
 struct ModulePart: Codable, Identifiable {
   let id, kit: Int
   let title: String
   let original: Bool
   let origin, size: [Double]
+  let legacyOrigin: [Double]?
+  let priorOrigin: [Double]?
   var center: SIMD3<Double> { SIMD3(origin[0], origin[1], origin[2]) }
   var isLoad: Bool { kit == 1 && (title == "木箱" || title == "铁球") }
   var isBoom: Bool { kit == 1 && title == "吊臂" }
@@ -43,7 +55,7 @@ struct ModulePart: Codable, Identifiable {
     for kit in kits {
       for i in stride(from: 0, to: kit.parts.count - 1, by: 2) {
         for side in kit.id < 5 && i < 4 ? ["内侧", "外侧"] : [""] {
-          pair(kit.id, kit.parts[i].name + side, kit.parts[i + 1].name + side)
+          pair(TemplateID.fromModel(kit.id), kit.parts[i].name + side, kit.parts[i + 1].name + side)
         }
       }
     }
@@ -206,7 +218,17 @@ struct ModuleBuild: Codable, Equatable {
           && (0...3).contains($0.turns)
       })
     else { return Self(kit) }
-    return build
+    // Move only unchanged stock placements. Leave all free edits and the
+    // stored data untouched until a child next chooses to save an edit.
+    var restored = build
+    for i in restored.pieces.indices {
+      let piece = restored.pieces[i]
+      if piece.scale == 1 && piece.turns == 0 && [piece.part.legacyOrigin, piece.part.priorOrigin]
+        .compactMap({ $0 }).contains(where: { $0.count == 3 && piece.center == SIMD3($0[0], $0[1], $0[2]) }) {
+        restored.pieces[i].center = piece.part.center
+      }
+    }
+    return restored
   }
 }
 
@@ -236,8 +258,11 @@ struct AssemblyGuide {
     ["底盘", "塔身", "平台", "金灯", "塔尖", "左浮标", "右浮标", "旗帜"],
     ["底盘", "驾驶室", "前车轮", "后车轮", "马达", "皮带"],
   ]
-  static let sequences: [[ModulePart]] = orders.enumerated().map { k, names in
-    ModulePart.catalog.filter { $0.kit == k && $0.original }.sorted {
+  // New templates are exported in build order. Keep the hand-tuned legacy instructions.
+  static let sequences: [[ModulePart]] = (0...(ModulePart.catalog.last?.kit ?? 0)).map { k in
+    if k >= orders.count { return ModulePart.catalog.filter { $0.kit == k && $0.original } }
+    let names = orders[k]
+    return ModulePart.catalog.filter { $0.kit == k && $0.original }.sorted {
       (names.firstIndex(of: $0.title) ?? names.count)
         < (names.firstIndex(of: $1.title) ?? names.count)
     }

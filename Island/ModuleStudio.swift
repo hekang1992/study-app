@@ -43,7 +43,7 @@ struct ModuleStudio: View {
     _preview = State(initialValue: saved.hookRepair)
   }
   private func title(_ i: Int) -> String {
-    i < 0 ? "空白作品" : i == 20 ? "经典小车" : KitModel.all[i].name
+    i < 0 ? "空白作品" : i == 20 ? "经典小车" : KitModel.all[TemplateID.model(i)].name
   }
   private var current: PlacedPart? { draft.pieces.first { $0.id == selection } }
   private var guide: AssemblyGuide { AssemblyGuide(library: library, draft: draft) }
@@ -61,11 +61,17 @@ struct ModuleStudio: View {
     guard preview == nil, let goal else { return nil }
     return draft.alignmentPreview(for: goal)
   }
-  private func canRelease(at point: CGPoint) -> Bool {
+  private func canRelease(at point: CGPoint, dragUnit: CGFloat) -> Bool {
     guard stageFrame.contains(point) else { return false }
     guard let pin = projection.point else { return false }
     let distance = hypot(point.x - stageFrame.minX - pin.x, point.y - stageFrame.minY - pin.y)
-    return distance <= max(62, min(115, stageFrame.height * 0.36))
+    // The dragged thumbnail sits above the finger. Accept either centre.
+    let visualCenter = hypot(
+      point.x - stageFrame.minX - pin.x, point.y - stageFrame.minY - pin.y - 34 * dragUnit)
+    let radius = max(42, min(74, stageFrame.height * 0.19))
+    if min(distance, visualCenter) <= radius { return true }
+    return projection.canvas?.touchesHint(
+      CGPoint(x: point.x - stageFrame.minX, y: point.y - stageFrame.minY)) == true
   }
   private var parts: [ModulePart] {
     var items = draft.trayParts(library: library)
@@ -233,9 +239,13 @@ struct ModuleStudio: View {
                   }
                 }
                 ModuleStage(
-                  blueprint: showingGuide && preview == nil ? library : nil,
+                  freeMovement: !guided,
+                  blueprint: showingGuide ? library : nil,
                   target: goal?.id, suggestion: preview?.action == .blocked ? nil : preview?.block,
                   projection: projection,
+                  install: {
+                    if let goal { if preview != nil { confirmPreview() } else { insert(goal) } }
+                  },
                   draft: preview?.scene ?? alignment ?? draft,
                   selected: preview == nil ? selection : nil, display: display,
                   pick: {
@@ -316,9 +326,10 @@ struct ModuleStudio: View {
                 current == nil || preview != nil || current?.part.isRig == true ? 0.5 : 1)
               if kit >= 0 {
                 Button(action: classic) {
-                  Text(kit == 20 ? "小车实验" : "原型试车").lineLimit(1).minimumScaleFactor(0.7).frame(
-                    maxWidth: .infinity, minHeight: max(44, 45 * s)
-                  ).toy()
+                  Label(kit == 20 ? "小车实验" : "试一试", systemImage: "play.fill").lineLimit(1)
+                    .minimumScaleFactor(0.7).frame(
+                      maxWidth: .infinity, minHeight: max(44, 45 * s)
+                    ).toy()
                 }
                 .accessibilityLabel("原型试车")
               }
@@ -404,7 +415,7 @@ struct ModuleStudio: View {
           }
           ScrollView {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4)) {
-              ForEach(0..<21, id: \.self) { k in
+              ForEach(AssemblyGuide.sequences.indices, id: \.self) { k in
                 Button {
                   library = k
                   picker = false
@@ -414,7 +425,8 @@ struct ModuleStudio: View {
                     if k == 20 {
                       Image(systemName: "car.fill").font(.title).frame(height: 58)
                     } else {
-                      Image("poster" + String(k)).resizable().scaledToFit().frame(height: 58)
+                      Image("poster" + String(TemplateID.model(k))).resizable().scaledToFit().frame(
+                        height: 58)
                     }
                     Text(title(k)).font(.headline)
                   }.frame(maxWidth: .infinity).padding(5).background(
@@ -459,7 +471,7 @@ struct ModuleStudio: View {
         Button {
           display = true
         } label: {
-          Label("搭好了！点展示转一转", systemImage: "checkmark.seal.fill").foregroundStyle(Color.meadow)
+          Label("搭好了", systemImage: "checkmark.seal.fill").foregroundStyle(Color.meadow)
             .lineLimit(1).minimumScaleFactor(0.66)
         }.accessibilityLabel(title(library) + "搭好了")
       } else {
@@ -526,7 +538,7 @@ struct ModuleStudio: View {
             }
             guard trayDrag == part.id else { return }
             pointer.location = v.location
-            let ready = canRelease(at: v.location)
+            let ready = canRelease(at: v.location, dragUnit: s)
             if ready != signal.ready {
               signal.ready = ready
               if ready && aiming && !play.muted { IslandAudio.shared.play("wood") }
@@ -539,7 +551,7 @@ struct ModuleStudio: View {
             }
             guard trayDrag == part.id else { return }
             if preview?.action == .blocked || preview?.requestedLoad != nil { return }
-            if canRelease(at: v.location) {
+            if canRelease(at: v.location, dragUnit: s) {
               if preview != nil { confirmPreview() } else { insert(part) }
             } else if !aiming && !showingGuide && !part.isRig && preview?.action == .nearby
               && stageFrame.contains(v.location)

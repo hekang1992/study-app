@@ -57,7 +57,7 @@ final class IslandAudio {
   }
 
   func play(_ name: String) {
-    guard enabled, names.contains(name) else { return }
+    guard enabled, names.contains(name) || name.hasPrefix("resident-") else { return }
     let now = ContinuousClock.now
     if let last = lastPlayed[name], now - last < .milliseconds(95) { return }
     prepare(name)

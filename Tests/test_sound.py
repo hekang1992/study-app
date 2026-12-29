@@ -12,6 +12,8 @@ EFFECTS = "tap click wood water rail gear bubble chime win".split()
 EFFECTS += [name + suffix for name in ["tap", "click", "wood"] for suffix in ["2", "3"]]
 
 
+EFFECTS += [f"resident-{i}" for i in range(9)]
+
 class SoundTests(unittest.TestCase):
     def test_frequent_touches_have_distinct_timbres(self):
         for name in ["tap", "click", "wood"]:

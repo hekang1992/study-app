@@ -15,10 +15,10 @@ struct ClassicFrame {
   let scale: Float
   static let ground: Float = 188
 
-  init(_ machine: Machine, seconds: Double = 0, reduced: Bool = false) {
+  init(_ machine: Machine, seconds: Double = 0, reduced: Bool = false, throttle: Double? = nil) {
     self.machine = machine
-    pose = machine.pose(at: seconds)
-    power = Float(sin(.pi * min(1, max(0, seconds / Machine.duration))))
+    pose = throttle.map { machine.driven(shaft: seconds, power: $0) } ?? machine.pose(at: seconds)
+    power = Float(throttle ?? sin(.pi * min(1, max(0, seconds / Machine.duration))))
     func radius(_ part: MachinePart?) -> Float {
       part == .tire ? 41 : part == .fan ? 34 : 33
     }
@@ -177,7 +177,7 @@ final class ClassicView: SCNView {
     isUserInteractionEnabled = false
     antialiasingMode = .multisampling2X
     rendersContinuously = false
-    preferredFramesPerSecond = 40
+    preferredFramesPerSecond = 60
     stage.table.addChildNode(pivot)
     pivot.addChildNode(vehicle)
     vehicle.position.y = -33

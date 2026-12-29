@@ -11,4 +11,4 @@ def split(file,w,h,cols,keys):
   a=a.crop(a.getbbox())
   a.save(dest/(k+'.imageset')/(k+'.png'))
 split('icons.png',148,148,16,['build%d_%d'%(i,j)for i in range(20)for j in range(8)])
-split('shelf.png',540,308,5,['poster%d'%i for i in [*range(12),13,12,*range(14,20)]])
+split('shelf.png',540,308,5,['poster%d'%i for i in range(20)])

@@ -16,10 +16,11 @@ struct SandwichGame: View {
   let hard: Bool
   let level: Int
 
-  init(hard: Bool, level: Int) {
+  init(hard: Bool, level: Int, ingredients: [Produce] = []) {
     self.hard = hard
     self.level = level
-    _game = State(initialValue: Lunch(number: level))
+    _game = State(
+      initialValue: Lunch(dish: .pizza, ingredients: ingredients) ?? Lunch(number: level))
   }
 
   private var instruction: String {
