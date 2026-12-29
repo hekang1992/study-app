@@ -81,7 +81,8 @@ struct FreeBench: View {
   private var paint: Int { book.finish(model.id) }
   private var count: Int { slots.compactMap { $0 }.count }
   private let teal = Color(red: 0.025, green: 0.46, blue: 0.46)
-  private var missing: Int? { slots.firstIndex(where: { $0 == nil }) }
+  // Temporary parts make incomplete toys playable without changing the saved build.
+  private var playSlots: [Int?] { slots.map { $0 ?? 0 } }
   var body: some View {
     GeometryReader { g in
       let w = g.size.width
@@ -184,12 +185,9 @@ struct FreeBench: View {
               Button {
                 launch()
               } label: {
-                Label(
-                  missing == nil ? "启动" : "补齐",
-                  systemImage: missing == nil ? "play.fill" : "plus.circle.fill"
-                )
-                .frame(maxWidth: .infinity, minHeight: max(44, 49 * s)).toy(true)
-              }.accessibilityLabel(missing == nil ? "启动" : "补齐零件")
+                Label("启动", systemImage: "play.fill")
+                  .frame(maxWidth: .infinity, minHeight: max(44, 49 * s)).toy(true)
+              }.accessibilityLabel("启动")
             }
           }.frame(width: width, height: h)
           VStack(spacing: gap) {
@@ -215,12 +213,12 @@ struct FreeBench: View {
         .overlay {
           if let started {
             WorkshopRun(
-              model: model, slots: slots, started: started, solved: false,
+              model: model, slots: playSlots, started: started, solved: false,
               stop: { self.started = nil }, advance: {}, paint: paint)
           }
         }
     }.onChange(of: phase) { _, p in if p != .active { started = nil } }
-      .onAppear { play.tell("点零件拆装，拖动旋转") }
+
   }
   private func part(_ index: Int, _ h: CGFloat, _ s: CGFloat, _ width: CGFloat, _ height: CGFloat)
     -> some View
@@ -279,7 +277,7 @@ struct FreeBench: View {
     var copy = slots
     copy[slot] = nil
     change(copy)
-    play.tell("已拆下，选一件装回去", sound: "wood")
+    IslandAudio.shared.play("wood")
   }
   private func install(_ index: Int) {
     var copy = slots
@@ -294,17 +292,13 @@ struct FreeBench: View {
       change(book.reassembly(model.id))
     } else {
       change([nil, nil, nil, nil])
-      play.tell("拖一件到模型上", sound: "gear")
+      IslandAudio.shared.play("gear")
     }
   }
   private func undo() {
     if let last = history.popLast() { change(last.0, paint: last.1, remember: false) }
   }
   private func launch() {
-    if missing != nil {
-      change(slots.map { $0 ?? 0 })
-      return
-    }
     let fresh = book.record(model.id)
     if fresh { play.recordFreePlay() }
     started = Date()

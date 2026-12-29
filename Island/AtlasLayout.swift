@@ -19,8 +19,25 @@ struct AtlasProp: Encodable {
 }
 
 enum AtlasLayout {
+  // Both rows of islands, the railway and the walking bounds share this depth.
+  static let railHalfDepth = 3.58
+  static let northRow = -railHalfDepth - 2.69
+  static let southRow = railHalfDepth + 2.53
+  static let gardenZ = -railHalfDepth + 1.77
+  static let treeZ = gardenZ - 0.08
+  static let flowerZ = 0.59
+  // Keep the saved index of the first plot when making room for the lodge.
+  static let lodge = CGPoint(x: -8.22, y: gardenZ + 0.22)
+  static let keeperScale: Float = 0.33
+  static let lodgeScale = 0.78
+  static let roofHeight = 1.50 * lodgeScale
+  // The porch extends farther than the two side walls.
+  static func distanceToLodge(x: Double, z: Double) -> Double {
+    hypot(
+      max(0, abs(x - lodge.x) - 1.17 * lodgeScale), max(0, abs(z - lodge.y) - 0.91 * lodgeScale))
+  }
   static let gardens: [CGPoint] = [-8.22, -5.2, -2.18, 2.18, 5.2, 8.22].map {
-    CGPoint(x: $0, y: 0.16)
+    CGPoint(x: $0, y: $0 == lodge.x ? 0.34 : gardenZ)
   }
   static let mill = AtlasProp("gardenMill", 0, -0.14)
   static let sails = AtlasProp("gardenSails", 0, mill.z + 0.564, 1, 0, 0.94)

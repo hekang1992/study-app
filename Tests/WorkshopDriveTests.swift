@@ -41,6 +41,38 @@ import Foundation
         precondition(abs(m.x - distance) < 15, "resumed after suspension")
       }
     }
+    // No part of the free-play road should depend on doing a job first.
+    for id in 0..<30 {
+      for rate in [30, 60, 120] {
+        var play = WorkshopDrive(id)
+        for sign in [1, -1] {
+          let start = play.x
+          play.steer(sign)
+          for _ in 0..<(3 * rate) { play.step(1 / Double(rate)) }
+          if play.ride {
+            precondition((play.x - start) * Double(sign) > 1)
+          } else {
+            let edge = sign > 0 ? play.road.upperBound : play.road.lowerBound
+            precondition(play.x == edge, "travel blocked for model \(id)")
+            play.steer(sign)
+            for _ in 0..<(rate / 10) { play.step(1 / Double(rate)) }
+            precondition(abs(play.x - edge) > 5, "no edge feedback for \(id)")
+          }
+        }
+        play.input = 0
+        play.drag(to: 0)
+        play.toggle()
+        for _ in 0..<(rate / 5) { play.step(1 / Double(rate)) }
+        precondition(play.tool > 0 || id == 19)
+      }
+    }
+    var digger = WorkshopDrive(0)
+    digger.toggle()
+    for _ in 0..<120 { digger.step(1 / 60) }
+    digger.drag(to: -140)
+    digger.toggle()
+    for _ in 0..<120 { digger.step(1 / 60) }
+    precondition(digger.tool == 0 && !digger.moving)
     var crane = WorkshopDrive(1)
     crane.goal = 1
     for _ in 0..<120 { crane.step(1 / 60) }
@@ -50,6 +82,11 @@ import Foundation
     crane.goal = 0
     for _ in 0..<120 { crane.step(1 / 60) }
     precondition(crane.delivered)
+    crane.toggle()
+    crane.steer(-1)
+    for _ in 0..<60 { crane.step(1 / 60) }
+    precondition(crane.tool > 0.9 && crane.x < -80)
+    print("PASS free travel and edge response for 30 models, mid-trip tools and continued play")
     print(
       "PASS 30 independent tools, idle, braking, reversal, intermediate stops, suspension and delivery"
     )

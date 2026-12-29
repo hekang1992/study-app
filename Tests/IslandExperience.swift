@@ -164,8 +164,9 @@ final class IslandExperience: XCTestCase {
     // On a repeated run the challenge button resumes the last saved stage.
     press("挑战第")
     if !item("第1关，选择关卡").exists {
-      let picker = app.buttons.matching(NSPredicate(format:"label ENDSWITH %@", "，选择关卡")).firstMatch
-      XCTAssertTrue(picker.waitForExistence(timeout:4))
+      let picker = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "，选择关卡"))
+        .firstMatch
+      XCTAssertTrue(picker.waitForExistence(timeout: 4))
       picker.tap()
       if item("1–10").exists { press("1–10") }
       press("第1关")
@@ -350,8 +351,9 @@ extension IslandExperience {
 extension IslandExperience {
   func test20Map() {
     let modules = ["交通小镇", "阳光农场", "数的分解", "找规律", "森林学校", "我的家园", "美味厨房", "海底世界"]
-    for title in modules { check(title) }
-    XCTAssertEqual(app.buttons.count, modules.count + 2)
+    let controls = ["快捷入口", "故事", "建造", "地图回正", "打开声音", "家长中心", "小火车", "动物小屋", "动物小管理员"]
+    for title in modules + controls { check(title) }
+    XCTAssertEqual(app.buttons.count, modules.count + controls.count)
     capture("eight")
     for title in modules {
       press(title)
@@ -1311,5 +1313,101 @@ extension IslandExperience {
     check("举起货叉")
     press("停止")
     check("启动")
+  }
+}
+
+extension IslandExperience {
+  func test54TrainAndPlaymates() {
+    let train = item("小火车")
+    check("小火车")
+    XCTAssertEqual(train.value as? String, "行驶中")
+    // Wait for any car to pass a fixed spot on the lower straight.
+    let target = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.648))
+    let deadline = Date().addingTimeInterval(29)
+    while (train.value as? String) != "已停车" && Date() < deadline {
+      target.tap()
+      RunLoop.current.run(until: Date().addingTimeInterval(0.18))
+    }
+    XCTAssertEqual(train.value as? String, "已停车")
+    capture("火车停下")
+    RunLoop.current.run(until: Date().addingTimeInterval(2.1))
+    XCTAssertEqual(train.value as? String, "已停车")
+    capture("动物继续")
+    target.tap()
+    let resumed = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value == %@", "行驶中"), object: train)
+    XCTAssertEqual(XCTWaiter.wait(for: [resumed], timeout: 3), .completed)
+    capture("火车续行")
+    let drag = app.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.55))
+    drag.press(forDuration: 0.12, thenDragTo: drag.withOffset(CGVector(dx: -95, dy: 20)))
+    XCTAssertEqual(train.value as? String, "行驶中")
+    press("地图回正")
+  }
+}
+
+extension IslandExperience {
+  func test55AnimalLodge() {
+    check("动物小屋")
+    capture("草地上的动物小屋")
+    press("动物小屋")
+    check("回小岛")
+    let names = ["小狐狸","小绵羊","梅花鹿","大熊猫","小猪","柯基","小恐龙","小飞龙","星火龙","月羽龙","蝴蝶"]
+    capture("十一个房间")
+    for name in names {
+      press(name+"的房间")
+      check("回小屋")
+      let model = app.buttons["resident-model"]
+      XCTAssertTrue(model.waitForExistence(timeout: 4))
+      XCTAssertTrue(model.label.hasPrefix(name+"，"),"Expected \(name), got \(model.label)")
+      XCTAssertTrue((model.value as? String)?.contains("大小100%") == true)
+      capture(name+"居中")
+      if name=="小恐龙" {
+        app.buttons["pick-sprout"].tap()
+        XCTAssertTrue(app.buttons["pick-sprout"].isSelected)
+        capture("小三角龙")
+        app.buttons["pick-sunny"].tap()
+        XCTAssertTrue(app.buttons["pick-sunny"].isSelected)
+        capture("小剑龙")
+        app.buttons["pick-sprout"].tap()
+      }
+      if name=="小狐狸" {
+        capture("狐狸原貌")
+        let p=model.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.5))
+        p.press(forDuration:0.08,thenDragTo:p.withOffset(CGVector(dx:206,dy:0)))
+        XCTAssertFalse((model.value as? String)?.contains("转动0度") == true)
+        press("放大模型")
+        XCTAssertTrue((model.value as? String)?.contains("大小118%") == true)
+        capture("旋转缩放")
+        press("缩小模型")
+        press("旋转模型")
+        press("打开声音")
+        check("关闭声音")
+      }
+      model.tap()
+      XCTAssertTrue((model.value as? String)?.contains("互动1次") == true)
+      if ["星火龙","小飞龙","小恐龙","月羽龙","蝴蝶"].contains(name) {capture(name+"互动")}
+      press("回小屋")
+    }
+    press("星火龙的房间")
+    for next in ["月羽龙","蝴蝶","小狐狸"] {
+      app.buttons["lodge-next"].tap()
+      check(next+"，")
+    }
+    app.buttons["lodge-previous"].tap()
+    check("蝴蝶，")
+    press("关闭声音")
+    check("打开声音")
+    press("回小屋")
+    press("回小岛")
+    check("动物小屋")
+    check("建造")
+    press("建造")
+    press("第1块地")
+    press("建造小屋")
+    check("第1块地，小屋")
+    capture("小屋和地块")
+    press("撤销")
+    press("完成")
+    check("动物小屋")
   }
 }

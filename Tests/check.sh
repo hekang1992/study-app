@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 mkdir -p work
 run_suite() {
-    swiftc -module-cache-path work/FarmModuleCache "Island/$1.swift" "Tests/${2}Tests.swift" -o "work/${2}Tests"
+    swiftc -module-cache-path work/FarmModuleCache "Island/$1.swift" "${@:3}" "Tests/${2}Tests.swift" -o "work/${2}Tests"
     "work/${2}Tests"
     echo "PASS $2"
 }
@@ -24,9 +24,10 @@ work/JourneyTests
 swiftc -module-cache-path work/FarmModuleCache Island/WorkshopMotion.swift Island/WorkshopAction.swift Tests/WorkshopMotionTests.swift -o work/WorkshopMotionTests
 work/WorkshopMotionTests
 run_suite RailBoard Rail
-run_suite IslandCircuit IslandCircuit
+run_suite IslandCircuit IslandCircuit Island/AtlasLayout.swift
 run_suite DockBoard Dock
 run_suite AtlasMotion AtlasMotion
+run_suite MeadowWalk Meadow Island/AtlasLayout.swift
 swiftc -module-cache-path work/FarmModuleCache Island/AtlasLayout.swift Island/AtlasMotion.swift Tests/AtlasLayoutSamples.swift -o work/AtlasLayoutSamples
 work/AtlasLayoutSamples | python3 Tests/atlas_clearance.py
 run_suite CanalBoard Canal

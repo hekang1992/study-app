@@ -291,7 +291,13 @@ struct ContentView: View {
               Text("\((tale.steps.firstIndex(of:job) ?? 0)+1)/\(tale.steps.count)")
                 .monospacedDigit().padding(.horizontal, 12).frame(height: d).toy(true)
             }
-            if !map {
+            if play.place == .home && play.job == nil && !play.buildingChallenge && !play.inHarbor {
+              Text(play.message.isEmpty ? "我的家园" : play.message)
+                .font(.system(size: max(16, d * 0.36), weight: .bold, design: .rounded))
+                .lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Color.ink)
+                .frame(maxWidth: w * 0.475)
+              Spacer()
+            } else if !map {
               Button {
                 if play.muted {
                   play.tell(play.prompt)

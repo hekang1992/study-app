@@ -83,7 +83,7 @@ struct DockScene: UIViewRepresentable {
     for item in [frame, Models.dock("pier"), yard, cart, magnet] { root.addChildNode(item) }
     for _ in 0..<2 {
       let cable = SCNCylinder(radius: 0.026, height: 1)
-      cable.radialSegmentCount = 10
+      cable.radialSegmentCount = 20
       cable.materials = [Models.coat(UIColor(toy: "273951"))]
       let node = SCNNode(geometry: cable)
       root.addChildNode(node)
@@ -145,6 +145,7 @@ struct DockScene: UIViewRepresentable {
       let pad: SCNNode
       if i == board.buffer {
         let shape = SCNBox(width: 1.7, height: 0.6, length: 1.44, chamferRadius: 0.08)
+        shape.chamferSegmentCount = 4
         shape.materials = [Models.coat(UIColor(toy: "446782"))]
         pad = SCNNode()
         let body = SCNNode(geometry: shape)

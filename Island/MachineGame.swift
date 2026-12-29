@@ -18,6 +18,7 @@ struct MachineGame: View {
   @State private var lab = MachineLab.load()
   @State private var history: [Machine] = []
   @State private var start: Date?
+  @State private var runningCar = Machine()
   @State private var shaft = 0.0
   @State private var throttle = 0.0
   @State private var target = 0.0
@@ -89,7 +90,8 @@ struct MachineGame: View {
 
   private func machine(at seconds: Double) -> some View {
     let frame = ClassicFrame(
-      lab.machine, seconds: start == nil ? 0 : seconds, reduced: reduced,
+      start == nil ? lab.machine : runningCar, seconds: start == nil ? 0 : seconds,
+      reduced: reduced,
       throttle: start == nil ? nil : throttle)
     return ZStack {
       ClassicRig(frame: frame)
@@ -264,20 +266,25 @@ struct MachineGame: View {
       IslandAudio.shared.play("tap")
       return
     }
-    let result = lab.machine.experiment
-    if result != .noPower {
-      shaft = 0
-      throttle = 0
-      target = 0.38
-      lastTick = nil
-      start = Date()
+    // Lend missing parts only for this run. Discovery and saves use the actual build.
+    var car = lab.machine
+    if car[.motor] == nil { _ = car.install(.motor) }
+    if car[.drive] == nil { _ = car.install(.belt) }
+    for axle in [MachineSocket.rear, .front] where car[axle] == nil {
+      _ = car.install(.wheel, at: axle)
     }
+    runningCar = car
+    shaft = 0
+    throttle = 0
+    target = 0.38
+    lastTick = nil
+    start = Date()
     if lab.record() {
       lab.save()
       play.recordFreePlay()
-      play.tell("新发明 · " + result.title, sound: "win")
+      play.tell("新发明 · " + car.experiment.title, sound: "win")
     } else {
-      play.tell(result.title, sound: result == .noPower ? "wood" : "gear")
+      IslandAudio.shared.play("gear")
     }
   }
 }

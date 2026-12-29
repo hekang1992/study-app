@@ -54,7 +54,7 @@ struct Workshop: View {
               book.open(id)
               editing = id
             }
-            play.tell("原型试车 · 保留自由作品")
+            play.message = ""
           }
         ).id(seed)
       } else if classic {

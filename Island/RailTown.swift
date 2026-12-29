@@ -89,7 +89,7 @@ private struct TownSurface: UIViewRepresentable {
     _ h: Double, _ d: Double, _ bevel: Double = 0.02
   ) -> SCNNode {
     let geo = SCNBox(width: w, height: h, length: d, chamferRadius: min(bevel, min(w, h, d) * 0.48))
-    geo.chamferSegmentCount = 3
+    geo.chamferSegmentCount = 4
     geo.materials = [mat(color)]
     let n = SCNNode(geometry: geo)
     n.position = SCNVector3(x, y, z)
@@ -101,7 +101,7 @@ private struct TownSurface: UIViewRepresentable {
     _ height: Double
   ) -> SCNNode {
     let g = SCNCylinder(radius: radius, height: height)
-    g.radialSegmentCount = 32
+    g.radialSegmentCount = 48
     g.materials = [mat(color)]
     let n = SCNNode(geometry: g)
     n.position = SCNVector3(x, y, z)

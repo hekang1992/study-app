@@ -3,11 +3,13 @@ import SwiftUI
 
 private enum Chart {
   // Coordinates in the horizontal x-z plane, shared by SceneKit and the overlay.
+  static let north = CGFloat(AtlasLayout.northRow)
+  static let south = CGFloat(AtlasLayout.southRow)
   static let ports: [CGPoint] = [
-    .init(x: -7.7, y: -5.12), .init(x: -2.7, y: -5.02),
-    .init(x: 2.7, y: -5.02), .init(x: 7.65, y: -5.12),
-    .init(x: -7.55, y: 4.84), .init(x: -2.7, y: 4.86),
-    .init(x: 2.6, y: 4.86), .init(x: 7.65, y: 4.74),
+    .init(x: -7.7, y: north - 0.10), .init(x: -2.7, y: north),
+    .init(x: 2.7, y: north), .init(x: 7.65, y: north - 0.10),
+    .init(x: -7.55, y: south - 0.02), .init(x: -2.7, y: south),
+    .init(x: 2.6, y: south), .init(x: 7.65, y: south - 0.12),
   ]
   static let gardens = AtlasLayout.gardens
   static let names = ["空地", "树林", "小屋", "风车", "花圃", "灯塔", "池塘"]
@@ -18,8 +20,10 @@ private struct AtlasCamera {
   let zoom: CGFloat
   let pan: CGSize
 
-  var unit: CGFloat { min(size.width / 23, size.height / 11.3) * zoom }
-  var tilt: CGFloat { min(0.84, max(0.66, size.height * 1.28 / max(size.width, 1))) }
+  // Include the shoreline at both ends when fitting a short landscape view.
+  var halfSpan: CGFloat { Chart.south + 3.85 }
+  var unit: CGFloat { min(size.width / 23, size.height / (2 * halfSpan * tilt)) * zoom }
+  var tilt: CGFloat { min(0.84, max(0.66, size.height * 1.16 / max(size.width, 1))) }
   func point(_ position: CGPoint) -> CGPoint {
     CGPoint(
       x: size.width / 2 + position.x * unit + pan.width,
@@ -36,6 +40,9 @@ struct IslandAtlas: View {
   let open: (Int) -> Void
   let build: (Int) -> Void
 
+  @State private var animator = AtlasAnimator()
+  @State private var showingLodge = false
+  @State private var trainParked = false
   @State private var zoom: CGFloat = 1
   @State private var pan: CGSize = .zero
   @GestureState private var gesture = MapTouch()
@@ -61,7 +68,8 @@ struct IslandAtlas: View {
     let translation = CGSize(
       width: offset(pan.width, delta.width, anchor.x, size.width, 11 * projection.unit),
       height: offset(
-        pan.height, delta.height, anchor.y, size.height, 6.7 * projection.unit * projection.tilt))
+        pan.height, delta.height, anchor.y, size.height,
+        projection.halfSpan * projection.unit * projection.tilt))
     return AtlasCamera(size: size, zoom: scale, pan: translation)
   }
 
@@ -83,11 +91,51 @@ struct IslandAtlas: View {
               with: .color(.white.opacity(0.32)))
           }
         }
-        AtlasScene(camera: view, rewards: rewards, lots: lots)
-          .allowsHitTesting(false).accessibilityHidden(true)
+        AtlasScene(
+          animator: animator, camera: view, rewards: rewards, lots: lots,
+          editing: editing, covered: showingLodge
+        )
+        .allowsHitTesting(false).accessibilityHidden(true)
+        // Hit-test only on a completed tap. Project the three current poses with
+        // the same camera as the island signs, including zoom and pan.
+        Color.clear.contentShape(Rectangle())
+          .onTapGesture { point in
+            let radius = max(25, view.unit * 0.81)
+            let height = view.unit * sqrt(1 - view.tilt * view.tilt)
+            for (i, car) in animator.trainPositions().enumerated() {
+              let anchor = view.point(CGPoint(x: car.x, y: car.y))
+              let y = anchor.y - height * (i == 0 ? 0.77 : 0.55)
+              if hypot(anchor.x - point.x, y - point.y) <= radius {
+                toggleTrain()
+                return
+              }
+            }
+          }
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("小火车")
+          .accessibilityValue(trainParked ? "已停车" : "行驶中")
+          .accessibilityAddTraits(.isButton)
+          .accessibilityAction { toggleTrain() }
         ForEach(Place.stops.indices, id: \.self) { index in
           destination(Place.stops[index], view, at: Chart.ports[index])
         }
+        if !editing && !showingLodge {
+          KeeperButton(animator: animator, camera: view, open: openLodge)
+        }
+        let lodge = view.point(AtlasLayout.lodge)
+        let roof = view.unit * sqrt(1 - view.tilt * view.tilt) * AtlasLayout.roofHeight
+        Button(action: openLodge) {
+          // The sign lives on the roof. Limit the tap target to the building.
+          Color.clear.frame(
+            width: max(44, view.unit * 1.88),
+            height: max(44, roof + view.unit * view.tilt * 1.25)
+          ).contentShape(Rectangle())
+        }
+        .position(x: lodge.x, y: lodge.y - roof / 2)
+        .disabled(editing)
+        .accessibilityLabel("动物小屋")
+        .accessibilityHint("打开\(MeadowAnimal.allCases.count)个动物房间")
+        .accessibilityIdentifier("animal-lodge")
         if editing {
           ForEach(Chart.gardens.indices, id: \.self) { index in
             garden(index, view)
@@ -110,6 +158,7 @@ struct IslandAtlas: View {
             pan = final.pan
           }
       )
+      .fullScreenCover(isPresented: $showingLodge) { AnimalLodge() }
       .onChange(of: reset) {
         zoom = 1
         pan = .zero
@@ -121,6 +170,15 @@ struct IslandAtlas: View {
     }
   }
 
+  private func openLodge() {
+    IslandAudio.shared.play("wood")
+    showingLodge = true
+  }
+
+  private func toggleTrain() {
+    animator.toggleTrain()
+    trainParked = animator.parked
+  }
   private func destination(_ place: Place, _ view: AtlasCamera, at position: CGPoint) -> some View {
     let active = focus == place.id
     let font = min(24, max(14, view.unit * 0.46))
@@ -181,41 +239,80 @@ struct IslandAtlas: View {
   }
 }
 
+// Only the transparent tap target follows the character. The rest of
+// the map, including the SceneKit subtree, stays off this update path.
+private struct KeeperButton: View {
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  let animator: AtlasAnimator
+  let camera: AtlasCamera
+  let open: () -> Void
+
+  var body: some View {
+    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduced)) { _ in
+      let q = animator.meadow.keeper
+      let feet = camera.point(CGPoint(x: q.x, y: q.z))
+      let vertical = camera.unit * sqrt(1 - camera.tilt * camera.tilt)
+      let height = vertical * CGFloat(AtlasLayout.keeperScale) * 5
+      Button(action: open) {
+        Color.clear.frame(
+          width: max(44, camera.unit * 0.94), height: max(44, height + camera.unit * 0.38)
+        ).contentShape(Rectangle())
+      }
+      .position(x: feet.x, y: feet.y - height / 2 - vertical * q.ground)
+      .accessibilityLabel("动物小管理员")
+      .accessibilityHint("打开动物小屋")
+      .accessibilityIdentifier("animal-keeper")
+    }
+  }
+}
+
 private struct AtlasScene: UIViewRepresentable {
   @Environment(\.scenePhase) private var phase
   @Environment(\.accessibilityReduceMotion) private var reduced
-  func makeCoordinator() -> AtlasAnimator { AtlasAnimator() }
+  let animator: AtlasAnimator
+  func makeCoordinator() -> AtlasAnimator { animator }
   static func dismantleUIView(_ scene: ToyView, coordinator: AtlasAnimator) { coordinator.stop() }
   let camera: AtlasCamera
   let rewards: Int
   let lots: [Int]
 
+  @AppStorage(MeadowSelection.key) private var selection = MeadowSelection.all
+  @Environment(Play.self) private var play
+  @AppStorage("lodgeStegosaurus") private var stego = false
+  let editing: Bool
+  let covered: Bool
   func makeUIView(context: Context) -> ToyView {
     let scene = ToyView()
     let world = AtlasModel()
     world.populate(context.coordinator)
+    let sign = world.lodgeSign()
+    scene.pieces[1] = sign
     scene.content.addChildNode(world.root)
     context.coordinator.mount(scene)
     return scene
   }
 
   func updateUIView(_ scene: ToyView, context: Context) {
-    context.coordinator.setRunning(phase == .active && !reduced, reduced: reduced)
+    context.coordinator.setRunning(phase == .active && !reduced && !covered, reduced: reduced)
     guard camera.unit > 0 else { return }
     SCNTransaction.begin()
     SCNTransaction.disableActions = true
     let pitch = asin(Double(camera.tilt))
+    scene.pieces[1]?.isHidden = editing
+    scene.pieces[1]?.eulerAngles.x = -Float(pitch)
     scene.camera(span: Double(camera.size.height / camera.unit), pitch: pitch)
     scene.content.position = SCNVector3(
       Float(camera.pan.width / camera.unit), 0,
       Float(camera.pan.height / (camera.unit * camera.tilt)))
-    let key = "\(lots)-\(rewards)"
+    // Apply a batch of switch changes when the parent sheet closes.
+    let roster = play.parents ? animator.meadow.selection : selection
+    let key = "\(lots)-\(rewards)-\(stego)-\(roster.rawValue)"
     if scene.stateKey != key {
       scene.stateKey = key
       scene.pieces[0]?.removeFromParentNode()
       let additions = AtlasModel()
-      context.coordinator.replaceGardens {
-        additions.customize(lots, rewards, context.coordinator)
+      context.coordinator.replaceGardens(selection: roster) {
+        additions.customize(lots, rewards, context.coordinator, stego: stego)
       }
       scene.pieces[0] = additions.root
       scene.content.addChildNode(additions.root)
@@ -258,7 +355,7 @@ private struct AtlasScene: UIViewRepresentable {
   ) {
     let shape = SCNCone(
       topRadius: CGFloat(radius * taper), bottomRadius: CGFloat(radius), height: CGFloat(h))
-    shape.radialSegmentCount = 40
+    shape.radialSegmentCount = radius > 2 ? 96 : 56
     shape.materials = [Models.coat(UIColor(toy: color))]
     let node = add(parent, SCNNode(geometry: shape), 0, y, 0)
     node.scale.z = depth / radius
@@ -348,24 +445,28 @@ private struct AtlasScene: UIViewRepresentable {
   }
 
   func populate(_ animator: AtlasAnimator) {
+    let north = Float(AtlasLayout.northRow)
+    let south = Float(AtlasLayout.southRow)
+    let treeZ = Float(AtlasLayout.treeZ)
     for sign: Float in [-1, 1] {
       let bank = add(root, SCNNode(), sign * 5.3, -0.02, 0)
-      island(bank, 4.85, 3.82, "8fd85c")
-      block(bank, "ffe097", 0, 0, 1.26, 8.34, 0.08, 0.5, 0.03)
+      island(bank, 4.95, 5.55, "8fd85c")
+      block(bank, "ffe097", 0, 0, Float(MeadowWalk.lane), 8.34, 0.08, 0.56, 0.03)
       for dx: Float in [-1.54, 1.54] {
         let tree = dx * sign < 0 ? "orchard" : "blueSpruce"
-        shade(bank, dx, -0.64, 1.40, 1.0)
-        toy(bank, tree, 1.22, dx, -0.64, 0, 0.012)
-        flowers(bank, dx, 0.59)
+        shade(bank, dx, treeZ, 1.40, 1.0)
+        toy(bank, tree, 1.22, dx, treeZ, 0, 0.012)
+        flowers(bank, dx, Float(AtlasLayout.flowerZ))
       }
       for dx: Float in [-3.02, 0, 3.02] {
         for i: Float in [-1, 0, 1] {
-          let stone = block(bank, "fff0bf", dx + i * 0.29, 0.043, 1.26, 0.22, 0.025, 0.31, 0.012)
+          let stone = block(
+            bank, "fff0bf", dx + i * 0.29, 0.043, Float(MeadowWalk.lane), 0.22, 0.025, 0.31, 0.012)
           stone.eulerAngles.y = 0.13 * i
         }
       }
-      for row: Float in [-1, 1] {
-        bridge(sign * 5.16, row < 0 ? -5.07 : 4.8, 1.44, sign * 0.04)
+      for row in [north - 0.05, south - 0.06] {
+        bridge(sign * 5.16, row, 1.44, sign * 0.04)
       }
     }
     for z in [
@@ -376,9 +477,21 @@ private struct AtlasScene: UIViewRepresentable {
         block(root, "875139", x, -0.42, Float(z), 0.24, 0.76, 0.83)
       }
     }
-    bridge(0, 1.26, 2.34, 0)
-    bridge(0, -5.02, 1.86, 0)
-    bridge(0, 4.86, 1.86, 0)
+    for z in MeadowWalk.bridges {
+      let onPath = z == MeadowWalk.lane
+      bridge(0, Float(z), onPath ? 2.34 : 2.04, 0)
+      if !onPath {
+        for sign: Float in [-1, 1] {
+          for i: Float in [0, 1] {
+            let stone = block(
+              root, "fff0bf", sign * (1.20 + i * 0.31), 0, Float(z), 0.23, 0.04, 0.32, 0.02)
+            stone.eulerAngles.y = sign * (0.12 - i * 0.24)
+          }
+        }
+      }
+    }
+    bridge(0, north, 1.86, 0)
+    bridge(0, south, 1.86, 0)
     for (i, spot) in Chart.ports.enumerated() {
       let land = add(root, SCNNode(), Float(spot.x), 0, Float(spot.y))
       let place = Place.stops[i]
@@ -453,9 +566,67 @@ private struct AtlasScene: UIViewRepresentable {
     prop(parent, AtlasProp("daisyPatch", x, z, 0.88, x * 0.12, level))
   }
 
-  func customize(_ lots: [Int], _ rewards: Int, _ animator: AtlasAnimator) {
+  // Keep the name inside the roof silhouette, with normal depth testing so
+  // residents passing in front of the lodge are drawn in front of the sign.
+  func lodgeSign() -> SCNNode {
+    let label = Text("动物小屋")
+      .font(.system(size: 32, weight: .heavy, design: .rounded))
+      .fixedSize().padding(.horizontal, 14).padding(.vertical, 6).toy()
+      .padding(.bottom, 5)
+    let renderer = ImageRenderer(content: label)
+    renderer.scale = 4
+    let material = SCNMaterial()
+    material.lightingModel = .constant
+    material.diffuse.contents = renderer.uiImage
+    material.writesToDepthBuffer = false
+    let plate = SCNPlane(width: 1.62, height: 0.58)
+    plate.materials = [material]
+    let house = AtlasLayout.lodge
+    return add(
+      root, SCNNode(geometry: plate), Float(house.x), Float(AtlasLayout.roofHeight + 0.21),
+      Float(house.y + 0.10))
+  }
+
+  func customize(_ lots: [Int], _ rewards: Int, _ animator: AtlasAnimator, stego: Bool) {
+    animator.meadow.lots = lots
+    let house = AtlasLayout.lodge
+    let barn = add(root, Models.lodgeModel("Lodge"), Float(house.x), -0.011, Float(house.y))
+    barn.simdScale = SIMD3(repeating: Float(AtlasLayout.lodgeScale))
+    shade(root, Float(house.x), Float(house.y), 2.36, 1.65)
+    let keeper = Models.keeper()
+    root.addChildNode(keeper)
+    keeper.simdScale = SIMD3(repeating: AtlasLayout.keeperScale)
+    animator.guide(keeper, shadow: shade(root, 0, 0, 1.1, 0.76))
+    let selection = animator.meadow.selection
+    if selection[.skyfin] {
+      let dragon = Models.skyfin()
+      root.addChildNode(dragon)
+      animator.flyingDragon(dragon, shadow: shade(root, 0, 0, 1.15, 0.78), pose: \.dragon)
+    }
+    if selection[.moonwing] {
+      let mounted = Models.moonwing()
+      root.addChildNode(mounted)
+      animator.flyingDragon(mounted, shadow: shade(root, 0, 0, 1.38, 0.96), pose: \.moonwing)
+    }
+    if selection[.starflare] {
+      let starflare = Models.starflare()
+      root.addChildNode(starflare)
+      animator.flyingDragon(starflare, shadow: shade(root, 0, 0, 1.15, 0.78), pose: \.starflare)
+    }
+    if selection[.dinosaur] {
+      let chaser = Models.lodgeModel(stego ? "Sunny" : "Sprout")
+      root.addChildNode(chaser)
+      chaser.simdScale = SIMD3(repeating: 0.85)
+      animator.chase(chaser, shadow: shade(root, 0, 0, 1.27, 0.62))
+    }
+    for i in animator.meadow.activePets {
+      let animal = Models.meadow(MeadowWalk.models[i])
+      root.addChildNode(animal)
+      animator.wander(animal, shadow: shade(root, 0, 0, 0.93, 0.72), index: i)
+    }
     for (i, p) in Chart.gardens.enumerated() where lots.indices.contains(i) && lots[i] > 0 {
       let site = add(root, SCNNode(), Float(p.x), 0.064, Float(p.y))
+      site.simdScale = SIMD3(repeating: 0.79)
       if lots[i] != 6 {
         disk(site, "79bf4f", -0.055, 1, 0.82, 0.052, 0.98)
         disk(site, "bae773", -0.016, 0.98, 0.80, 0.032, 0.97)
@@ -489,22 +660,26 @@ private struct AtlasScene: UIViewRepresentable {
       }
     }
     if rewards & 1 != 0 {
+      let gateZ = Float(MeadowWalk.lane) - 0.44
       for x: Float in [-0.88, 0.88] {
-        block(root, "ff5b3e", x, 0.75, 0.82, 0.2, 1.5, 0.22)
-        SceneDecor.pebble(root, "ffe149", x, 1.56, 0.82, 0.18, 0.18, 0.18)
+        block(root, "ff5b3e", x, 0.75, gateZ, 0.2, 1.5, 0.22)
+        SceneDecor.pebble(root, "ffe149", x, 1.56, gateZ, 0.18, 0.18, 0.18)
       }
-      block(root, "ff673a", 0, 1.28, 0.82, 2.32, 0.21, 0.27)
+      block(root, "ff673a", 0, 1.28, gateZ, 2.32, 0.21, 0.27)
     }
     if rewards & 2 != 0 {
+      let shelfZ = Float(AtlasLayout.northRow) - 0.84
       // Give the harvest its own wooden shelf along the farm bridge.
       for x: Float in [-0.65, 0.65] {
-        block(root, "a35f3d", x, -0.15, -5.86, 0.14, 0.92, 0.14)
+        block(root, "a35f3d", x, -0.15, shelfZ, 0.14, 0.92, 0.14)
       }
-      block(root, "dd9140", 0, 0.32, -5.86, 1.94, 0.12, 0.59, 0.05)
+      block(root, "dd9140", 0, 0.32, shelfZ, 1.94, 0.12, 0.59, 0.05)
       for j in 0..<4 {
-        toy(root, j % 2 == 0 ? "tomato" : "corn", 0.411, -0.69 + Float(j) * 0.46, -5.86, 0, 0.38)
+        toy(root, j % 2 == 0 ? "tomato" : "corn", 0.411, -0.69 + Float(j) * 0.46, shelfZ, 0, 0.38)
       }
     }
-    if rewards & 4 != 0 { toy(root, "shoreBoat", 1.56, 10.61, 4.77, -0.48, -0.41) }
+    if rewards & 4 != 0 {
+      toy(root, "shoreBoat", 1.56, 10.61, Float(AtlasLayout.southRow) - 0.09, -0.48, -0.41)
+    }
   }
 }

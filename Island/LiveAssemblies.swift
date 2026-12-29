@@ -13,7 +13,15 @@ struct LiveSandwich: UIViewRepresentable {
     bottom.position.y = -0.78
     v.content.addChildNode(bottom)
     let plate = SCNCylinder(radius: 1.6, height: 0.10)
+    plate.radialSegmentCount = 96
     plate.materials = [Models.coat(.white)]
+    let lip = SCNTorus(ringRadius: 1.558, pipeRadius: 0.038)
+    lip.ringSegmentCount = 96
+    lip.pipeSegmentCount = 12
+    lip.materials = [Models.coat(UIColor(toy: "40aeb7"))]
+    let rim = SCNNode(geometry: lip)
+    rim.position.y = -0.968
+    v.content.addChildNode(rim)
     let node = SCNNode(geometry: plate)
     node.position.y = -1.02
     v.content.addChildNode(node)

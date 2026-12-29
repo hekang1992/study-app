@@ -8,7 +8,7 @@ import UIKit
   ) -> SCNNode {
     let node = SCNNode()
     let shape = SCNSphere(radius: 1)
-    shape.segmentCount = 16
+    shape.segmentCount = max(w,h,d) > 10 ? 24 : 16
     shape.materials = [Models.coat(UIColor(toy: color))]
     node.geometry = shape
     node.simdScale = [w, h, d]

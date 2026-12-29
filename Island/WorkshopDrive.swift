@@ -88,11 +88,13 @@ struct WorkshopDrive {
     self.id = id
     if id == 0 || id == 1 { x = road.lowerBound } else if !ride && id != 7 { x = -92 }
   }
-  // The job uses the same linkage solver as the parts bench. Lift must clear
-  // the red bin before the chassis can cross from pickup to discharge.
+  // Raise the bucket over the rim as the chassis approaches it. This is
+  // a pose correction only: neither travel nor the actuator waits for a pickup.
   var armPose: Double {
-    let blend = min(1, max(0, (x + 164) / 71))
-    return 0.56 + (1 - tool) * (0.62 * blend - 0.33)
+    let across = min(1, max(0, (x + 185) / 92))
+    let lowered = 0.23 + 0.62 * across
+    // Curl through the middle of the stroke even when its endpoints coincide.
+    return lowered + (0.56 - lowered) * tool - 0.075 * across * sin(.pi * tool)
   }
   var airplanePitch: Double { max(0, (tool - 0.22) / 0.78) * (0.09 + 0.06 * velocity / 140) }
   var airplaneLift: Double {
@@ -100,28 +102,17 @@ struct WorkshopDrive {
     // Include the rear tyre contact while pivoting off and onto the runway.
     return 1 + 97 * sin(airplanePitch) + 11 * (1 - cos(airplanePitch)) + f * f * (3 - 2 * f) * 154
   }
-  var instruction: String {
-    if id == 11 && jump > 0 { return "小狗跳起来了！" }
-    if delivered { return "完成啦！点回转箭头再试一次" }
-    if id == 14 && collected { return "往左走，松开钳子放下贝壳" }
-    if id == 13 && abs(x - 57) >= 36 { return x < 57 ? "向右走，去找树叶" : "往左一点，看看树叶" }
-    if id == 14 && abs(x - (dropX ?? 99)) >= 30 {
-      return x < (dropX ?? 99) ? "向右走，去找贝壳" : "往左一点，靠近贝壳"
+  // At a hard stop, give an outward tap a short rebound instead of swallowing it.
+  mutating func steer(_ sign: Int) {
+    let direction = Double(sign)
+    let edge = sign < 0 ? road.lowerBound : road.upperBound
+    if !ride && abs(edge - x) < 8 {
+      velocity = -direction * 190
+    } else if velocity * direction < 0 {
+      velocity = 0
     }
-    if id == 22 && tool > 0.4 && x > 73 { return "往左开，找找剩下的落叶" }
-    switch id {
-    case 0, 1:
-      if x > road.lowerBound + 24 && !collected { return "向左开回去取货" }
-      if !collected { return id == 0 ? "点铲斗，把沙土挖起来" : "点吊钩，吊起货物" }
-      if x < road.upperBound - 18 { return "按右箭头，送到右边" }
-      return id == 0 ? "再点铲斗，把沙土倒进箱子" : "放下货物，送到平台上"
-    case 3: return tool < 0.5 ? "先放下铲板" : "按右箭头推开沙堆"
-    case 13: return x < 25 ? "向右走，去找树叶" : "点一下，低头吃叶子"
-    case 14: return "夹住贝壳，带它回家"
-    case 22: return tool < 0.5 ? "先打开扫刷" : "向右开，扫掉落叶"
-    case 15...19: return "左右划一划，控制转向"
-    default: return goal > 0.5 ? "再点一下" + Self.tools[id].off : "左右拖动，点一下" + Self.tools[id].on
-    }
+    input = direction
+    if id == 19 && goal == 0 { goal = 1 }
   }
   mutating func toggle() {
     goal = goal > 0.5 ? 0 : 1
@@ -132,27 +123,17 @@ struct WorkshopDrive {
     let before = x
     x = clamped(value)
     if id == 5 && tool < 0.08 { wheels += x - before }
-
+    if id == 19 && x != before { goal = 1 }
   }
   private func clamped(_ value: Double) -> Double {
-    var lo = road.lowerBound
-    var hi = road.upperBound
-    // Keep the lowered bucket on the sand side of the bin.
-    if id == 0 && x < -150 && (!collected || tool < 0.75) { hi = -164 }
-    if id == 1 && !collected { hi = -134 }
-    if id == 7 {
-      lo = -12 - 48 * tool
-      hi = 12 + 48 * tool
-    }
-    return min(hi, max(lo, value))
+    min(road.upperBound, max(road.lowerBound, value))
   }
   static func leaf(_ i: Int) -> Double { 88 + 109 * sin(Double(i) * 9.31) }
   mutating func step(_ elapsed: Double) {
     let dt = max(0, min(0.05, elapsed))
     guard dt > 0 else { return }
     clock += dt
-    let locked = id == 0 && collected && !delivered && x > -164 && x < -93
-    let amount = min(1, max(locked ? 0.87 : 0, goal))
+    let amount = min(1, max(0, goal))
     let delta = amount - tool
     let rate: Double
     switch id {
@@ -183,7 +164,6 @@ struct WorkshopDrive {
     if id == 5 && goal > 0 && tool < 0.32 && power == 0 && !dragging {
       target = 126 * min(1, tool * 8)
     }
-    if power != 0 || dragging { motor = false }
     if motor && ride && power == 0 && !dragging && (15...18).contains(id) {
       target = tool * (id == 16 ? 0.78 : 1.1)
     }
