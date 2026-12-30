@@ -326,9 +326,10 @@ struct ModuleStudio: View {
                 current == nil || preview != nil || current?.part.isRig == true ? 0.5 : 1)
               if kit >= 0 {
                 Button(action: classic) {
-                  Text(kit == 20 ? "小车实验" : "原型试车").lineLimit(1).minimumScaleFactor(0.7).frame(
-                    maxWidth: .infinity, minHeight: max(44, 45 * s)
-                  ).toy()
+                  Label(kit == 20 ? "小车实验" : "试一试", systemImage: "play.fill").lineLimit(1)
+                    .minimumScaleFactor(0.7).frame(
+                      maxWidth: .infinity, minHeight: max(44, 45 * s)
+                    ).toy()
                 }
                 .accessibilityLabel("原型试车")
               }
@@ -424,7 +425,8 @@ struct ModuleStudio: View {
                     if k == 20 {
                       Image(systemName: "car.fill").font(.title).frame(height: 58)
                     } else {
-                      Image("poster" + String(TemplateID.model(k))).resizable().scaledToFit().frame(height: 58)
+                      Image("poster" + String(TemplateID.model(k))).resizable().scaledToFit().frame(
+                        height: 58)
                     }
                     Text(title(k)).font(.headline)
                   }.frame(maxWidth: .infinity).padding(5).background(
@@ -469,7 +471,7 @@ struct ModuleStudio: View {
         Button {
           display = true
         } label: {
-          Label("搭好了！点展示转一转", systemImage: "checkmark.seal.fill").foregroundStyle(Color.meadow)
+          Label("搭好了", systemImage: "checkmark.seal.fill").foregroundStyle(Color.meadow)
             .lineLimit(1).minimumScaleFactor(0.66)
         }.accessibilityLabel(title(library) + "搭好了")
       } else {

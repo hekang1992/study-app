@@ -80,7 +80,7 @@ extension FoundryView {
       height = 10 + 790 * u
       yaw = a * 0.42
       span = 396
-      cameraX = pos
+      cameraX = pos * 0.25
     case 8:
       height = -57 * u
       slot(0)?.position.y = Float(151 - 16 * u)

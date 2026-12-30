@@ -101,7 +101,7 @@ import UIKit
     func strip(_ middle: Double, _ width: Double, _ y: Double, _ h: Double, _ hex: String) {
       var vertices = [SCNVector3]()
       var indices = [Int32]()
-      let segments = 400
+      let segments = 576
       for i in 0..<segments {
         let location = Track.at(Track.length * Double(i) / Double(segments))
         for (side, rise) in [(-0.5, 0.0), (-0.5, h), (0.5, h), (0.5, 0.0)] {
@@ -131,7 +131,7 @@ import UIKit
     for i in 0..<count {
       let pose = Track.at(Double(i) * Track.length / Double(count))
       let tie = SCNBox(width: 0.147, height: 0.062, length: 0.81, chamferRadius: 0.014)
-      tie.chamferSegmentCount = 1
+      tie.chamferSegmentCount = 3
       tie.materials = [timber[i % 2]]
       let node = SCNNode(geometry: tie)
       node.position = SCNVector3(pose.x, 0.153, pose.z)

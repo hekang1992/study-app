@@ -86,7 +86,7 @@ def visit(root, store, shared):
 
 if __name__ == '__main__':
     for file in sorted(app.glob('*.json')):
-        if not file.stem.startswith(('AtlasLandmarks','DockModels','Classic','Forge','HarbourLine','Loose','ToyMeshes')):
+        if not file.stem.startswith(('Meadow','AtlasLandmarks','DockModels','Classic','Forge','HarbourLine','Loose','ToyMeshes')):
             continue
         lib = json.loads(file.read_text())
         for root in lib['models'].values():

@@ -12,6 +12,20 @@ struct WorkshopRun: View {
   @Environment(Play.self) private var play
   @Environment(\.accessibilityReduceMotion) private var reduced
   @StateObject private var controls = Pilot()
+  private func actionIcon(_ tool: WorkshopDrive.Tool) -> String {
+    switch model.id {
+    case 1, 2, 6, 21, 23, 27:
+      return controls.active ? "arrow.down.circle.fill" : "arrow.up.circle.fill"
+    case 3, 8: return controls.active ? "arrow.up.circle.fill" : "arrow.down.circle.fill"
+    case 5: return controls.active ? "airplane.arrival" : "airplane.departure"
+    case 7, 25: return controls.active ? "arrow.down.circle.fill" : "flame.fill"
+    case 9: return controls.active ? "speaker.slash.fill" : tool.icon
+    case 11: return "pawprint.fill"
+    case 19: return controls.active ? "lightbulb.slash.fill" : tool.icon
+    default: return tool.icon
+    }
+  }
+
   var body: some View {
     GeometryReader { g in
       let s = max(0.86, min(1.48, min(g.size.width / 757, g.size.height / 370)))
@@ -34,17 +48,6 @@ struct WorkshopRun: View {
                 height: max(44, 45 * s)
               ).toy()
             }.accessibilityLabel("停止")
-            Spacer(minLength: 0)
-            Button {
-              IslandAudio.shared.say(controls.tip)
-            } label: {
-              Label(
-                controls.tip, systemImage: controls.done ? "checkmark.seal.fill" : "hand.draw.fill"
-              )
-              .lineLimit(1).minimumScaleFactor(0.62)
-              .padding(.horizontal, 16 * s).frame(height: max(44, 43 * s))
-              .background(Color.biscuit.opacity(0.96), in: Capsule())
-            }.accessibilityLabel("听玩法提示")
             Spacer(minLength: 0)
             if solved {
               Button(action: advance) {
@@ -79,7 +82,7 @@ struct WorkshopRun: View {
             Spacer()
             Button(action: controls.toggle) {
               HStack(spacing: 9 * s) {
-                Image(systemName: tool.icon).font(.system(size: 25 * s, weight: .heavy))
+                Image(systemName: actionIcon(tool)).font(.system(size: 29 * s, weight: .heavy))
                 Text(controls.active ? tool.off : tool.on).lineLimit(1).minimumScaleFactor(0.7)
               }.frame(width: 172 * s, height: 61 * s).toy(true)
             }.accessibilityLabel(controls.active ? tool.off : tool.on)
@@ -90,6 +93,7 @@ struct WorkshopRun: View {
       }.foregroundStyle(Color.ink)
         .font(.system(size: 17 * s, weight: .heavy, design: .rounded))
         .clipShape(RoundedRectangle(cornerRadius: 25 * s))
+        .onAppear { play.message = "" }
     }
   }
 }
@@ -99,6 +103,12 @@ private struct DrivePad: View {
   let s: CGFloat
   let pilot: Pilot
   @GestureState private var down = false
+  @State private var startedPress = false
+  private func release() {
+    guard startedPress else { return }
+    startedPress = false
+    pilot.press(sign, false)
+  }
   var body: some View {
     Image(systemName: sign < 0 ? "arrow.left" : "arrow.right")
       .font(.system(size: 29 * s, weight: .black)).foregroundStyle(.white)
@@ -114,8 +124,17 @@ private struct DrivePad: View {
       .shadow(color: .black.opacity(0.22), radius: 2, y: down ? 1 : 4)
       .scaleEffect(down ? 0.94 : 1)
       .contentShape(Rectangle())
-      .gesture(DragGesture(minimumDistance: 0).updating($down) { _, state, _ in state = true })
-      .onChange(of: down) { _, pushed in pilot.press(sign, pushed) }
+      .gesture(
+        DragGesture(minimumDistance: 0)
+          .updating($down) { _, state, _ in state = true }
+          .onChanged { _ in
+            guard !startedPress else { return }
+            startedPress = true
+            pilot.press(sign, true)
+          }
+          .onEnded { _ in release() }
+      )
+      .onChange(of: down) { _, pressed in if !pressed { release() } }
       .accessibilityElement().accessibilityAddTraits(.isButton)
       .accessibilityLabel(sign < 0 ? "向左" : "向右")
       .accessibilityAction { pilot.nudge(sign) }
@@ -123,9 +142,8 @@ private struct DrivePad: View {
 }
 
 @MainActor private final class Pilot: NSObject, ObservableObject {
-  @Published var tip = ""
   @Published var active = false
-  @Published var done = false
+  private var done = false
   @Published var landings = 0
   weak var scene: FoundryView?
   var drive = WorkshopDrive(0)
@@ -168,18 +186,19 @@ private struct DrivePad: View {
   }
   func camera() { targetOrbit += .pi / 2 }
   func toggle() {
+    needsFrame = true
     drive.toggle()
     IslandAudio.shared.play(drive.id == 9 && drive.goal > 0 ? "rail" : "click")
   }
   func nudge(_ sign: Int) {
-    drive.input = Double(sign)
+    drive.steer(sign)
     holdTime = 0.36
   }
   func press(_ sign: Int, _ pushed: Bool) {
     if pushed {
       startTime = drive.clock
       holdTime = 0
-      drive.input = Double(sign)
+      drive.steer(sign)
     } else if drive.input == Double(sign) {
       holdTime = max(0, 0.28 - (drive.clock - startTime))
       if holdTime == 0 { drive.input = 0 }
@@ -197,7 +216,11 @@ private struct DrivePad: View {
       }
       return false
     }
-    if tapped { toggle() } else { nudge(whereTapped.x < view.bounds.midX ? -1 : 1) }
+    if tapped {
+      toggle()
+    } else {
+      nudge(whereTapped.x < view.bounds.midX ? -1 : 1)
+    }
   }
   @objc func magnify(_ gesture: UIPinchGestureRecognizer) {
     needsFrame = true
@@ -268,11 +291,8 @@ private struct DrivePad: View {
     orbit += (targetOrbit - orbit) * (reduced ? 1 : 1 - exp(-dt * 12))
     if landings != drive.landings { landings = drive.landings }
     if active != (drive.goal > 0.5) { active = drive.goal > 0.5 }
-    if tip != drive.instruction { tip = drive.instruction }
-    if done != drive.delivered {
-      done = drive.delivered
-      if done { IslandAudio.shared.play("chime") }
-    }
+    if drive.delivered && !done { IslandAudio.shared.play("chime") }
+    done = drive.delivered
     scene.operate(drive, orbit: orbit, zoom: zoom, reduced: reduced)
   }
 }

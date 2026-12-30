@@ -4,7 +4,7 @@ import Foundation
 /// east and Z south. Opposite halves are related by a half turn.
 enum IslandCircuit {
   static let halfWidth = 10.19
-  static let halfDepth = 2.33
+  static let halfDepth = AtlasLayout.railHalfDepth
   static let centerZ = 0.11
   static let radius = 1.84
   static let scale = 1.38

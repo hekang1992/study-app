@@ -11,7 +11,10 @@ extension UIColor {
   }
 }
 private struct MeshLibrary: Decodable {
-  struct Mesh: Decodable { let vertices, faces: Data }
+  struct Mesh: Decodable {
+    let vertices, faces: Data
+    let rgba: Data?
+  }
   struct Node: Decodable {
     let name: String, p: [Float], q: [Float], s: [Float], children: [Node]
     let mesh: String?, color: String?
@@ -23,6 +26,39 @@ private struct MeshLibrary: Decodable {
   private static let shading = read("ModelShading", [String: Data].self)
   private static let library = read("ToyMeshes", MeshLibrary.self)
   private static let harbour = read("HarbourLine", MeshLibrary.self)
+  private static let lodge = read("LodgeModels", MeshLibrary.self)
+  static func lodgeModel(_ id: String) -> SCNNode {
+    guard let source = lodge.models[id] else { preconditionFailure("Missing lodge model \(id)") }
+    return unpack(source, tint: nil, local: lodge)
+  }
+  private static let keeperCast = read("Keeper", MeshLibrary.self)
+  static func keeper() -> SCNNode {
+    unpack(keeperCast.models["Keeper"]!, tint: nil, local: keeperCast)
+  }
+  static func butterfly() -> SCNNode {
+    guard let insect = keeperCast.models["Keeper"]?.children.first(where: { $0.name == "Butterfly" })
+    else { preconditionFailure("Missing butterfly mesh") }
+    return unpack(insect, tint: nil, local: keeperCast)
+  }
+  private static let meadowCast = read("Meadow", MeshLibrary.self)
+  private static let moon = read("Moonwing", MeshLibrary.self)
+  static func moonwing() -> SCNNode {
+    unpack(moon.models["Moonwing"]!, tint: nil, local: moon)
+  }
+  private static let wings = read("Skyfin", MeshLibrary.self)
+  private static let fire = read("Starflare", MeshLibrary.self)
+  static func starflare() -> SCNNode {
+    unpack(fire.models["Starflare"]!, tint: nil, local: fire)
+  }
+  static func skyfin() -> SCNNode {
+    unpack(wings.models["Skyfin"]!, tint: nil, local: wings)
+  }
+  static func meadow(_ name: String) -> SCNNode {
+    guard let node = meadowCast.models[name] else {
+      preconditionFailure("Missing meadow animal " + name)
+    }
+    return unpack(node, tint: nil, local: meadowCast)
+  }
   private static let dockKits = read("DockModels", MeshLibrary.self)
   private static let landmarks = read("AtlasLandmarks", MeshLibrary.self)
   private static let solids = read("ToySolids", [String: [[Double]]].self)
@@ -45,8 +81,9 @@ private struct MeshLibrary: Decodable {
     let finish: (CGFloat, CGFloat)
     switch pigment {
     case "172138", "213855", "263a50", "354960": finish = (0.07, 0.15)
-    case "adbfcb", "8ca1a4", "96afc4": finish = (0.42, 0.52)
-    case "69ccdd", "53b4d1", "256c97", "55c5de", "2e91d6": finish = (0.34, 0.63)
+    case "adbfcb", "8ca1a4", "96afc4", "b2cbd8", "91afc6", "93afc6": finish = (0.42, 0.52)
+    case "69ccdd", "53b4d1", "256c97", "55c5de", "2e91d6", "227aaa", "63c5dd", "56cdf2", "197bca":
+      finish = (0.34, 0.63)
     case "ac6336", "c97b39", "a85129", "db722a", "f39332": finish = (0.075, 0.18)
     default: finish = (0.18, 0.34)
     }
@@ -77,7 +114,15 @@ private struct MeshLibrary: Decodable {
         // Baked visibility is one byte per vertex on disk. Expand once, then
         // share the immutable buffers; individual toys retain their own paint.
         let count = raw.vertices.count / 24
-        if let values = shading[key], values.count == count, values.contains(where: { $0 < 255 }) {
+        if let rgba = raw.rgba, rgba.count == count * 4 {
+          // Linear vertex paint keeps the blush and iris gradients in a single draw per joint.
+          let colors = rgba.map { Float($0) / 255 }
+          sources.append(
+            SCNGeometrySource(
+              data: colors.withUnsafeBytes { Data($0) }, semantic: .color, vectorCount: count,
+              usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4,
+              dataOffset: 0, dataStride: 16))
+        } else if let values = shading[key], values.count == count, values.contains(where: { $0 < 255 }) {
           let tint = values.map { byte -> SIMD4<Float> in
             let k = Float(byte) / 255
             return SIMD4(k, k, k + (1 - k) * 0.08, 1)
@@ -161,7 +206,7 @@ private struct MeshLibrary: Decodable {
       o.position = SCNVector3(row[0], row[2], -row[1])
       if row[6] < 0 {
         let s = SCNSphere(radius: 1)
-        s.segmentCount = 28
+        s.segmentCount = 40
         g = s
         o.scale = SCNVector3(row[3], row[5], row[4])
       } else {
@@ -201,7 +246,7 @@ final class ToyView: SCNView {
     autoenablesDefaultLighting = false
     antialiasingMode = .multisampling2X
     rendersContinuously = false
-    preferredFramesPerSecond = 30
+    preferredFramesPerSecond = 60
     lens.camera = SCNCamera()
     lens.camera?.usesOrthographicProjection = true
     lens.camera?.projectionDirection = .vertical

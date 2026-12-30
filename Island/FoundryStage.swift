@@ -8,6 +8,7 @@ extension FoundryView {
   ) -> SCNNode {
     let geo = SCNBox(
       width: w, height: h, length: d, chamferRadius: min(bevel, min(w, min(h, d)) * 0.45))
+    geo.chamferSegmentCount = max(w,h,d) >= 32 ? 4 : 2
     geo.materials = [Models.coat(UIColor(toy: c))]
     let n = SCNNode(geometry: geo)
     n.position = SCNVector3(x, y, z)

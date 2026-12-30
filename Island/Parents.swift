@@ -8,6 +8,7 @@ struct Parents: View {
   @State private var answer = ""
   @State private var retry = false
   @State private var open = false
+  @AppStorage(MeadowSelection.key) private var animals = MeadowSelection.all
   var body: some View {
     @Bindable var options = play
     NavigationStack {
@@ -21,6 +22,16 @@ struct Parents: View {
               }.pickerStyle(.segmented)
               Text(play.advanced ? "看图填数有四个选项，遇到难题可以用提示。" : "看图填数有三个选项，交通小镇和农场会主动提示。")
               Toggle("音效和点读", isOn: Binding(get: { !play.muted }, set: { play.muted = !$0 }))
+              NavigationLink {
+                MeadowSettings(selection: $animals) { dismiss() }
+              } label: {
+                LabeledContent {
+                  Text("\(animals.count) / \(MeadowAnimal.allCases.count)")
+                } label: {
+                  Label("围栏动物", systemImage: "pawprint.fill")
+                }
+              }
+              .accessibilityIdentifier("meadow-settings")
             }
             Section("探索记录 · 仅保存在本机") {
               ForEach(Place.stops) { item in
@@ -58,6 +69,62 @@ struct Parents: View {
       }
       .navigationTitle("家长中心").navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
+    }
+  }
+}
+
+private struct MeadowSettings: View {
+  @Binding var selection: MeadowSelection
+  let finish: () -> Void
+  @AppStorage("lodgeStegosaurus") private var stego = false
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  private var columns: [GridItem] {
+    if typeSize.isAccessibilitySize { return [GridItem(.flexible())] }
+    return [GridItem(.adaptive(minimum: 218), spacing: 12)]
+  }
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 12) {
+        HStack(spacing: 16) {
+          Text("已选 \(selection.count) / \(MeadowAnimal.allCases.count)")
+            .font(.headline).monospacedDigit()
+          Spacer()
+          Button("全选") { selection = .all }.disabled(selection == .all)
+          Button("全不选") { selection = .none }.disabled(selection == .none)
+        }
+        .buttonStyle(.borderless)
+        .frame(minHeight: 44)
+        LazyVGrid(columns: columns, spacing: 12) {
+          ForEach(MeadowAnimal.allCases, id: \.self) { animal in
+            let icon = animal == .dinosaur && stego ? 11 : animal.rawValue
+            Toggle(isOn: $selection[animal]) {
+              HStack(spacing: 10) {
+                Image.lodge("FenceAnimal\(icon).png")
+                  .resizable().scaledToFit().frame(width: 52, height: 52)
+                  .opacity(selection[animal] ? 1 : 0.55)
+                  .accessibilityHidden(true)
+                Text(animal.displayName(stego: stego)).font(.body.weight(.medium))
+              }
+            }
+            .toggleStyle(.switch)
+            .tint(.teal)
+            .accessibilityIdentifier("meadow-animal-\(animal.rawValue)")
+            .padding(.vertical, 7).padding(.horizontal, 14)
+            .background(Color(uiColor: .secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+          }
+        }
+        Text("返回小岛后生效。月羽龙和小骑手一起出现。这里的选择不影响动物小屋。")
+          .font(.footnote).foregroundStyle(.secondary)
+      }
+      .padding(.horizontal, 20).padding(.vertical, 12)
+    }
+    .background(Color(uiColor: .systemGroupedBackground))
+    .navigationTitle("围栏动物").navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .confirmationAction) { Button("完成", action: finish) }
     }
   }
 }
