@@ -12,7 +12,7 @@ enum WorkshopBookTests {
     var book = WorkshopBook.load(from: defaults)
     precondition(book == WorkshopBook() && book.current == nil)
     let empty: [Int?] = [nil, nil, nil, nil]
-    for id in [-1, 20, Int.max] {
+    for id in [-1, 30, Int.max] {
       book.current = id
       precondition(book.current == nil && book.slots(id) == empty)
       precondition(book.mask(id) == nil && book.tried(id).isEmpty)
@@ -24,7 +24,7 @@ enum WorkshopBookTests {
     precondition(book == WorkshopBook())
     print("PASS bounds and empty state")
 
-    for id in 0..<20 {
+    for id in 0..<30 {
       book.current = id
       precondition(book.slots(id) == empty && !book.record(id))
       precondition(book.fit(id, slot: 2, option: 1))
@@ -51,15 +51,15 @@ enum WorkshopBookTests {
     book.current = nil
     book.save(to: defaults)
     let restored = WorkshopBook.load(from: defaults)
-    precondition(restored == book && restored.total == 320 && restored.finished == 20)
-    for id in 0..<20 {
+    precondition(restored == book && restored.total == 480 && restored.finished == 30)
+    for id in 0..<30 {
       precondition(restored.slots(id)[id % 4] == id % 2)
       precondition(restored.tried(id) == Set(0..<16))
     }
-    print("PASS all 320 discoveries, duplicate runs, partial designs and independent resets")
+    print("PASS all 480 discoveries, duplicate runs, partial designs and independent resets")
 
     var creative = WorkshopBook()
-    for model in 0..<20 {
+    for model in 0..<30 {
       creative.open(model)
       precondition(creative.mask(model) == 0)
       creative.paint(model, model % 6)
@@ -75,18 +75,18 @@ enum WorkshopBookTests {
       creative.open(model)
       precondition(creative.slots(model) == [nil, nil, 1, nil])
     }
-    print("PASS 20 free models, disassembly, paint, reopen and partial restoration")
+    print("PASS 30 free models, disassembly, paint, reopen and partial restoration")
     let key = "island.workshop.v1"
     defaults.set(Data("invalid".utf8), forKey: key)
     precondition(WorkshopBook.load(from: defaults) == WorkshopBook())
     let malformed = """
-      {"current":20,"designs":{"0":[1,0],"2":[1,2,0,1],"3":[1,null,null,0],"20":[1,1,1,1]},
-       "discoveries":{"0":[1,1,7,16,-1],"20":[1]}}
+      {"current":30,"designs":{"0":[1,0],"2":[1,2,0,1],"3":[1,null,null,0],"30":[1,1,1,1]},
+       "discoveries":{"0":[1,1,7,16,-1],"30":[1]}}
       """
     defaults.set(Data(malformed.utf8), forKey: key)
     let clean = WorkshopBook.load(from: defaults)
     precondition(clean.current == nil && clean.slots(0) == empty && clean.slots(2) == empty)
-    precondition(clean.slots(3) == [1, nil, nil, 0] && clean.slots(20) == empty)
+    precondition(clean.slots(3) == [1, nil, nil, 0] && clean.slots(30) == empty)
     precondition(clean.total == 2 && clean.finished == 1 && clean.tried(0) == [1, 7])
     precondition(defaults.data(forKey: "island.machines.v1") == classic)
     print("PASS corrupt storage recovery and untouched classic save")

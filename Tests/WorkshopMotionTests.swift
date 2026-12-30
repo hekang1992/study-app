@@ -2,6 +2,35 @@ import Foundation
 
 @main enum Checks {
   static func main() throws {
+    for id in [17, 18] {
+      for mask in 0..<16 {
+        for frame in 0...1200 {
+          let action = WorkshopAction(id, mask, Double(frame)/1200)
+          let seats = (0..<3).map { action.rideSeat($0) }
+          for i in seats.indices {
+            let p = seats[i], q = seats[(i + 1) % 3]
+            precondition(abs(p.bob) <= 9 && hypot(p.x, p.z) > 85.99)
+            precondition(hypot(p.x - q.x, p.z - q.z) > 148)
+            if frame == 0 || frame == 1200 { precondition(abs(p.bob) < 1e-6) }
+          }
+        }
+      }
+    }
+    print("PASS 32 ride variants, constant spacing, closed orbit and pony lift")
+    for frame in 0...1200 {
+      let time = Double(frame) / 1200
+      let robot = WorkshopAction(10, 0, time)
+      let beetle = WorkshopAction(12, 0, time)
+      precondition(robot.shoulder(0) >= 0.23 && robot.shoulder(1) <= -0.23)
+      if time <= 0.22 || time >= 0.89 { precondition(abs(beetle.beetleBank) < 0.00001) }
+    }
+    let arrival = WorkshopAction(1, 0, WorkshopAction.marks(1)[0])
+    precondition(arrival.travel - WorkshopAction(1, 0, 0).travel >= 12, "Arrival must visibly move")
+    let raised = WorkshopAction(1, 0, WorkshopAction.marks(1)[1])
+    let transferred = WorkshopAction(1, 0, WorkshopAction.marks(1)[2])
+    precondition(abs(raised.travel - arrival.travel) < 0.001, "No translation before lifting")
+    precondition(
+      abs(transferred.travel + 179 - 180) < 0.001, "Align load with landing pad before lowering")
     for frame in 0...600 {
       let a = WorkshopAction(5, 0, Double(frame) / 600)
       let rear = a.lift - 97 * sin(a.noseUp) + 11 * cos(a.noseUp) - 11
@@ -9,7 +38,7 @@ import Foundation
       if a.t <= 0.409 { precondition(abs(rear - WorkshopAction.runway) < 0.00001) }
       precondition(a.wheelDistance <= a.travel + 1e-6)
     }
-    for model in 0..<20 {
+    for model in 0..<30 {
       for n in 0..<4 {
         let move = WorkshopMove(model: model, from: 0.616, index: n, now: Date())
         precondition(
@@ -34,9 +63,9 @@ import Foundation
         }
       }
     }
-    print("PASS 80 manual cues, continuous cargo and concrete delivery")
+    print("PASS 120 manual cues, continuous cargo and concrete delivery")
     var unique = Set<[String]>()
-    for id in 0..<20 {
+    for id in 0..<30 {
       precondition(unique.insert(WorkshopAction.cues[id]).inserted)
       for mask in 0..<16 {
         for frame in 0...120 {
@@ -54,10 +83,10 @@ import Foundation
       }
     }
     precondition(WorkshopAction(5, 0, 0.95).lift > 200 && WorkshopAction(5, 0, 0.22).lift < 10)
-    print("PASS 20 scene timelines, bucket reach, smooth flight and finite motion for 320 builds")
+    print("PASS 30 scene timelines, bucket reach, smooth flight and finite motion for 480 builds")
     let models = try JSONDecoder().decode(
       [KitModel].self, from: Data(contentsOf: URL(fileURLWithPath: "Island/Workshop.json")))
-    precondition(models.count == 20)
+    precondition(models.count == 30)
     precondition(KitChallenge(stage: -1) == nil && KitChallenge(stage: 100) == nil)
     var prompts = Set<[Int]>()
     for stage in 0..<100 {
@@ -102,6 +131,6 @@ import Foundation
       }
       precondition(wins == [4, 2, 1, 1, 1])
     }
-    print("PASS 20 kits, 100 build prompts, 320 different part selections")
+    print("PASS 30 kits, 100 build prompts, 480 different part selections")
   }
 }

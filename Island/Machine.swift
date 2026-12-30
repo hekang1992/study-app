@@ -106,7 +106,12 @@ struct Machine: Equatable, Codable {
     let progress = min(max(seconds / Self.duration, 0), 1)
     let power = sin(.pi * progress)
     let turns = progress - sin(2 * .pi * progress) / (2 * .pi)
-    var pose = MachinePose(shaft: turns * 8 * .pi)
+    return driven(shaft: turns * 8 * .pi, power: power)
+  }
+
+  func driven(shaft: Double, power: Double) -> MachinePose {
+    guard self[.motor] != nil else { return MachinePose() }
+    var pose = MachinePose(shaft: shaft)
     guard let drive = self[.drive] else { return pose }
     pose.axle = pose.shaft * (drive == .gear ? -1 : 1)
     let wave = sin(pose.axle)

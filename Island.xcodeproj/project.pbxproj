@@ -6,17 +6,426 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		73B54F1230E4D69B005B1C95 /* AnimalLodge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E7E30E4D69B005B1C95 /* AnimalLodge.swift */; };
+		73B54F1330E4D69B005B1C95 /* ArrivalStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E7F30E4D69B005B1C95 /* ArrivalStage.swift */; };
+		73B54F1430E4D69B005B1C95 /* AssemblyBench.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8030E4D69B005B1C95 /* AssemblyBench.swift */; };
+		73B54F1530E4D69B005B1C95 /* AtlasAnimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8230E4D69B005B1C95 /* AtlasAnimator.swift */; };
+		73B54F1630E4D69B005B1C95 /* AtlasLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8430E4D69B005B1C95 /* AtlasLayout.swift */; };
+		73B54F1730E4D69B005B1C95 /* AtlasMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8530E4D69B005B1C95 /* AtlasMotion.swift */; };
+		73B54F1830E4D69B005B1C95 /* AtlasRailway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8630E4D69B005B1C95 /* AtlasRailway.swift */; };
+		73B54F1930E4D69B005B1C95 /* BondGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8730E4D69B005B1C95 /* BondGame.swift */; };
+		73B54F1A30E4D69B005B1C95 /* BuildPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8830E4D69B005B1C95 /* BuildPrompt.swift */; };
+		73B54F1B30E4D69B005B1C95 /* CanalBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8930E4D69B005B1C95 /* CanalBoard.swift */; };
+		73B54F1C30E4D69B005B1C95 /* CanalGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8A30E4D69B005B1C95 /* CanalGame.swift */; };
+		73B54F1D30E4D69B005B1C95 /* CargoHarbor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8B30E4D69B005B1C95 /* CargoHarbor.swift */; };
+		73B54F1E30E4D69B005B1C95 /* DiveBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8D30E4D69B005B1C95 /* DiveBoard.swift */; };
+		73B54F1F30E4D69B005B1C95 /* DiveGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8E30E4D69B005B1C95 /* DiveGame.swift */; };
+		73B54F2030E4D69B005B1C95 /* DockBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E8F30E4D69B005B1C95 /* DockBoard.swift */; };
+		73B54F2130E4D69B005B1C95 /* DockScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E9230E4D69B005B1C95 /* DockScene.swift */; };
+		73B54F2230E4D69B005B1C95 /* ExpeditionArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E9330E4D69B005B1C95 /* ExpeditionArt.swift */; };
+		73B54F2330E4D69B005B1C95 /* FireBreath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E9430E4D69B005B1C95 /* FireBreath.swift */; };
+		73B54F2430E4D69B005B1C95 /* FootProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E9530E4D69B005B1C95 /* FootProfile.swift */; };
+		73B54F2530E4D69B005B1C95 /* ForestGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E9630E4D69B005B1C95 /* ForestGame.swift */; };
+		73B54F2630E4D69B005B1C95 /* ForestLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54E9730E4D69B005B1C95 /* ForestLogic.swift */; };
+		73B54F2730E4D69B005B1C95 /* Foundry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EB630E4D69B005B1C95 /* Foundry.swift */; };
+		73B54F2830E4D69B005B1C95 /* FoundryStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EB730E4D69B005B1C95 /* FoundryStage.swift */; };
+		73B54F2930E4D69B005B1C95 /* FreeBench.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EB830E4D69B005B1C95 /* FreeBench.swift */; };
+		73B54F2A30E4D69B005B1C95 /* IslandApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EBA30E4D69B005B1C95 /* IslandApp.swift */; };
+		73B54F2B30E4D69B005B1C95 /* IslandAtlas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EBB30E4D69B005B1C95 /* IslandAtlas.swift */; };
+		73B54F2C30E4D69B005B1C95 /* IslandAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EBC30E4D69B005B1C95 /* IslandAudio.swift */; };
+		73B54F2D30E4D69B005B1C95 /* IslandCircuit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EBD30E4D69B005B1C95 /* IslandCircuit.swift */; };
+		73B54F2E30E4D69B005B1C95 /* IslandJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EBE30E4D69B005B1C95 /* IslandJournal.swift */; };
+		73B54F2F30E4D69B005B1C95 /* IslandProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EBF30E4D69B005B1C95 /* IslandProgress.swift */; };
+		73B54F3030E4D69B005B1C95 /* JourneyStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EC030E4D69B005B1C95 /* JourneyStage.swift */; };
+		73B54F3130E4D69B005B1C95 /* KitchenArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EC230E4D69B005B1C95 /* KitchenArt.swift */; };
+		73B54F3230E4D69B005B1C95 /* LiveAssemblies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EC330E4D69B005B1C95 /* LiveAssemblies.swift */; };
+		73B54F3330E4D69B005B1C95 /* Machine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EE430E4D69B005B1C95 /* Machine.swift */; };
+		73B54F3430E4D69B005B1C95 /* MachineDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EE530E4D69B005B1C95 /* MachineDrawing.swift */; };
+		73B54F3530E4D69B005B1C95 /* MachineGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EE630E4D69B005B1C95 /* MachineGame.swift */; };
+		73B54F3630E4D69B005B1C95 /* MeadowWalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EE830E4D69B005B1C95 /* MeadowWalk.swift */; };
+		73B54F3730E4D69B005B1C95 /* ModuleBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EEA30E4D69B005B1C95 /* ModuleBuild.swift */; };
+		73B54F3830E4D69B005B1C95 /* ModuleStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EEC30E4D69B005B1C95 /* ModuleStage.swift */; };
+		73B54F3930E4D69B005B1C95 /* ModuleStudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EED30E4D69B005B1C95 /* ModuleStudio.swift */; };
+		73B54F3A30E4D69B005B1C95 /* NumberBond.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EEF30E4D69B005B1C95 /* NumberBond.swift */; };
+		73B54F3B30E4D69B005B1C95 /* Parents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EF030E4D69B005B1C95 /* Parents.swift */; };
+		73B54F3C30E4D69B005B1C95 /* PatternGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EF130E4D69B005B1C95 /* PatternGame.swift */; };
+		73B54F3D30E4D69B005B1C95 /* Patterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EF230E4D69B005B1C95 /* Patterns.swift */; };
+		73B54F3E30E4D69B005B1C95 /* Puzzles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EF430E4D69B005B1C95 /* Puzzles.swift */; };
+		73B54F3F30E4D69B005B1C95 /* RailBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EF530E4D69B005B1C95 /* RailBoard.swift */; };
+		73B54F4030E4D69B005B1C95 /* RailGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EF630E4D69B005B1C95 /* RailGame.swift */; };
+		73B54F4130E4D69B005B1C95 /* RailTown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EF730E4D69B005B1C95 /* RailTown.swift */; };
+		73B54F4230E4D69B005B1C95 /* ReefBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EF830E4D69B005B1C95 /* ReefBackdrop.swift */; };
+		73B54F4330E4D69B005B1C95 /* ReefSwimmers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EF930E4D69B005B1C95 /* ReefSwimmers.swift */; };
+		73B54F4430E4D69B005B1C95 /* ResidentModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EFA30E4D69B005B1C95 /* ResidentModel.swift */; };
+		73B54F4530E4D69B005B1C95 /* SampleToy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EFB30E4D69B005B1C95 /* SampleToy.swift */; };
+		73B54F4630E4D69B005B1C95 /* SandwichGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EFC30E4D69B005B1C95 /* SandwichGame.swift */; };
+		73B54F4730E4D69B005B1C95 /* SceneDecor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EFD30E4D69B005B1C95 /* SceneDecor.swift */; };
+		73B54F4830E4D69B005B1C95 /* SkyfinRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54EFF30E4D69B005B1C95 /* SkyfinRig.swift */; };
+		73B54F4930E4D69B005B1C95 /* StageMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0030E4D69B005B1C95 /* StageMap.swift */; };
+		73B54F4A30E4D69B005B1C95 /* StoryIsland.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0230E4D69B005B1C95 /* StoryIsland.swift */; };
+		73B54F4B30E4D69B005B1C95 /* ToyScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0430E4D69B005B1C95 /* ToyScene.swift */; };
+		73B54F4C30E4D69B005B1C95 /* TripVehicle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0630E4D69B005B1C95 /* TripVehicle.swift */; };
+		73B54F4D30E4D69B005B1C95 /* Workshop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0830E4D69B005B1C95 /* Workshop.swift */; };
+		73B54F4E30E4D69B005B1C95 /* WorkshopAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0930E4D69B005B1C95 /* WorkshopAction.swift */; };
+		73B54F4F30E4D69B005B1C95 /* WorkshopBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0A30E4D69B005B1C95 /* WorkshopBook.swift */; };
+		73B54F5030E4D69B005B1C95 /* WorkshopDrive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0B30E4D69B005B1C95 /* WorkshopDrive.swift */; };
+		73B54F5130E4D69B005B1C95 /* WorkshopMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0C30E4D69B005B1C95 /* WorkshopMotion.swift */; };
+		73B54F5230E4D69B005B1C95 /* WorkshopOperate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0D30E4D69B005B1C95 /* WorkshopOperate.swift */; };
+		73B54F5330E4D69B005B1C95 /* WorkshopPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0E30E4D69B005B1C95 /* WorkshopPreview.swift */; };
+		73B54F5430E4D69B005B1C95 /* WorkshopRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F0F30E4D69B005B1C95 /* WorkshopRun.swift */; };
+		73B54F5530E4D69B005B1C95 /* World.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B54F1030E4D69B005B1C95 /* World.swift */; };
+		73B54F5630E4D69B005B1C95 /* FenceAnimal0.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E3F30E4D69B005B1C95 /* FenceAnimal0.png */; };
+		73B54F5730E4D69B005B1C95 /* FenceAnimal1.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4030E4D69B005B1C95 /* FenceAnimal1.png */; };
+		73B54F5830E4D69B005B1C95 /* FenceAnimal2.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4130E4D69B005B1C95 /* FenceAnimal2.png */; };
+		73B54F5930E4D69B005B1C95 /* FenceAnimal3.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4230E4D69B005B1C95 /* FenceAnimal3.png */; };
+		73B54F5A30E4D69B005B1C95 /* FenceAnimal4.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4330E4D69B005B1C95 /* FenceAnimal4.png */; };
+		73B54F5B30E4D69B005B1C95 /* FenceAnimal5.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4430E4D69B005B1C95 /* FenceAnimal5.png */; };
+		73B54F5C30E4D69B005B1C95 /* FenceAnimal6.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4530E4D69B005B1C95 /* FenceAnimal6.png */; };
+		73B54F5D30E4D69B005B1C95 /* FenceAnimal7.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4630E4D69B005B1C95 /* FenceAnimal7.png */; };
+		73B54F5E30E4D69B005B1C95 /* FenceAnimal8.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4730E4D69B005B1C95 /* FenceAnimal8.png */; };
+		73B54F5F30E4D69B005B1C95 /* FenceAnimal9.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4830E4D69B005B1C95 /* FenceAnimal9.png */; };
+		73B54F6030E4D69B005B1C95 /* FenceAnimal10.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4930E4D69B005B1C95 /* FenceAnimal10.png */; };
+		73B54F6130E4D69B005B1C95 /* FenceAnimal11.png in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4A30E4D69B005B1C95 /* FenceAnimal11.png */; };
+		73B54F6230E4D69B005B1C95 /* LodgeCell0.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4C30E4D69B005B1C95 /* LodgeCell0.jpg */; };
+		73B54F6330E4D69B005B1C95 /* LodgeCell1.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4D30E4D69B005B1C95 /* LodgeCell1.jpg */; };
+		73B54F6430E4D69B005B1C95 /* LodgeCell2.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4E30E4D69B005B1C95 /* LodgeCell2.jpg */; };
+		73B54F6530E4D69B005B1C95 /* LodgeCell3.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E4F30E4D69B005B1C95 /* LodgeCell3.jpg */; };
+		73B54F6630E4D69B005B1C95 /* LodgeCell4.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5030E4D69B005B1C95 /* LodgeCell4.jpg */; };
+		73B54F6730E4D69B005B1C95 /* LodgeCell5.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5130E4D69B005B1C95 /* LodgeCell5.jpg */; };
+		73B54F6830E4D69B005B1C95 /* LodgeCell6.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5230E4D69B005B1C95 /* LodgeCell6.jpg */; };
+		73B54F6930E4D69B005B1C95 /* LodgeCell7.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5330E4D69B005B1C95 /* LodgeCell7.jpg */; };
+		73B54F6A30E4D69B005B1C95 /* LodgeCell8.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5430E4D69B005B1C95 /* LodgeCell8.jpg */; };
+		73B54F6B30E4D69B005B1C95 /* LodgeCell9.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5530E4D69B005B1C95 /* LodgeCell9.jpg */; };
+		73B54F6C30E4D69B005B1C95 /* LodgeCell10.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5630E4D69B005B1C95 /* LodgeCell10.jpg */; };
+		73B54F6D30E4D69B005B1C95 /* LodgeHouse.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5730E4D69B005B1C95 /* LodgeHouse.jpg */; };
+		73B54F6E30E4D69B005B1C95 /* LodgeHouse11.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5830E4D69B005B1C95 /* LodgeHouse11.jpg */; };
+		73B54F6F30E4D69B005B1C95 /* LodgeScene0.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5930E4D69B005B1C95 /* LodgeScene0.jpg */; };
+		73B54F7030E4D69B005B1C95 /* LodgeScene1.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5A30E4D69B005B1C95 /* LodgeScene1.jpg */; };
+		73B54F7130E4D69B005B1C95 /* LodgeScene2.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5B30E4D69B005B1C95 /* LodgeScene2.jpg */; };
+		73B54F7230E4D69B005B1C95 /* LodgeScene3.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5C30E4D69B005B1C95 /* LodgeScene3.jpg */; };
+		73B54F7330E4D69B005B1C95 /* LodgeScene4.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5D30E4D69B005B1C95 /* LodgeScene4.jpg */; };
+		73B54F7430E4D69B005B1C95 /* LodgeScene5.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5E30E4D69B005B1C95 /* LodgeScene5.jpg */; };
+		73B54F7530E4D69B005B1C95 /* LodgeScene6.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E5F30E4D69B005B1C95 /* LodgeScene6.jpg */; };
+		73B54F7630E4D69B005B1C95 /* LodgeScene7.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6030E4D69B005B1C95 /* LodgeScene7.jpg */; };
+		73B54F7730E4D69B005B1C95 /* LodgeScene8.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6130E4D69B005B1C95 /* LodgeScene8.jpg */; };
+		73B54F7830E4D69B005B1C95 /* LodgeScene9.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6230E4D69B005B1C95 /* LodgeScene9.jpg */; };
+		73B54F7930E4D69B005B1C95 /* LodgeScene10.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6330E4D69B005B1C95 /* LodgeScene10.jpg */; };
+		73B54F7A30E4D69B005B1C95 /* bubble.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6530E4D69B005B1C95 /* bubble.wav */; };
+		73B54F7B30E4D69B005B1C95 /* chime.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6630E4D69B005B1C95 /* chime.wav */; };
+		73B54F7C30E4D69B005B1C95 /* click.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6730E4D69B005B1C95 /* click.wav */; };
+		73B54F7D30E4D69B005B1C95 /* click2.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6830E4D69B005B1C95 /* click2.wav */; };
+		73B54F7E30E4D69B005B1C95 /* click3.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6930E4D69B005B1C95 /* click3.wav */; };
+		73B54F7F30E4D69B005B1C95 /* gear.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6A30E4D69B005B1C95 /* gear.wav */; };
+		73B54F8030E4D69B005B1C95 /* rail.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6B30E4D69B005B1C95 /* rail.wav */; };
+		73B54F8130E4D69B005B1C95 /* resident-0.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6C30E4D69B005B1C95 /* resident-0.wav */; };
+		73B54F8230E4D69B005B1C95 /* resident-1.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6D30E4D69B005B1C95 /* resident-1.wav */; };
+		73B54F8330E4D69B005B1C95 /* resident-2.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6E30E4D69B005B1C95 /* resident-2.wav */; };
+		73B54F8430E4D69B005B1C95 /* resident-3.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E6F30E4D69B005B1C95 /* resident-3.wav */; };
+		73B54F8530E4D69B005B1C95 /* resident-4.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7030E4D69B005B1C95 /* resident-4.wav */; };
+		73B54F8630E4D69B005B1C95 /* resident-5.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7130E4D69B005B1C95 /* resident-5.wav */; };
+		73B54F8730E4D69B005B1C95 /* resident-6.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7230E4D69B005B1C95 /* resident-6.wav */; };
+		73B54F8830E4D69B005B1C95 /* resident-7.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7330E4D69B005B1C95 /* resident-7.wav */; };
+		73B54F8930E4D69B005B1C95 /* resident-8.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7430E4D69B005B1C95 /* resident-8.wav */; };
+		73B54F8A30E4D69B005B1C95 /* tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7530E4D69B005B1C95 /* tap.wav */; };
+		73B54F8B30E4D69B005B1C95 /* tap2.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7630E4D69B005B1C95 /* tap2.wav */; };
+		73B54F8C30E4D69B005B1C95 /* tap3.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7730E4D69B005B1C95 /* tap3.wav */; };
+		73B54F8D30E4D69B005B1C95 /* water.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7830E4D69B005B1C95 /* water.wav */; };
+		73B54F8E30E4D69B005B1C95 /* win.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7930E4D69B005B1C95 /* win.wav */; };
+		73B54F8F30E4D69B005B1C95 /* wood.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7A30E4D69B005B1C95 /* wood.wav */; };
+		73B54F9030E4D69B005B1C95 /* wood2.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7B30E4D69B005B1C95 /* wood2.wav */; };
+		73B54F9130E4D69B005B1C95 /* wood3.wav in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E7C30E4D69B005B1C95 /* wood3.wav */; };
+		73B54F9230E4D69B005B1C95 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E8130E4D69B005B1C95 /* Assets.xcassets */; };
+		73B54F9330E4D69B005B1C95 /* AtlasLandmarks.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E8330E4D69B005B1C95 /* AtlasLandmarks.json */; };
+		73B54F9430E4D69B005B1C95 /* Classic.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E8C30E4D69B005B1C95 /* Classic.json */; };
+		73B54F9530E4D69B005B1C95 /* DockModels.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9030E4D69B005B1C95 /* DockModels.json */; };
+		73B54F9630E4D69B005B1C95 /* DockRoutes.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9130E4D69B005B1C95 /* DockRoutes.json */; };
+		73B54F9730E4D69B005B1C95 /* Forge0.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9830E4D69B005B1C95 /* Forge0.json */; };
+		73B54F9830E4D69B005B1C95 /* Forge1.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9930E4D69B005B1C95 /* Forge1.json */; };
+		73B54F9930E4D69B005B1C95 /* Forge2.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9A30E4D69B005B1C95 /* Forge2.json */; };
+		73B54F9A30E4D69B005B1C95 /* Forge3.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9B30E4D69B005B1C95 /* Forge3.json */; };
+		73B54F9B30E4D69B005B1C95 /* Forge4.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9C30E4D69B005B1C95 /* Forge4.json */; };
+		73B54F9C30E4D69B005B1C95 /* Forge5.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9D30E4D69B005B1C95 /* Forge5.json */; };
+		73B54F9D30E4D69B005B1C95 /* Forge6.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9E30E4D69B005B1C95 /* Forge6.json */; };
+		73B54F9E30E4D69B005B1C95 /* Forge7.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54E9F30E4D69B005B1C95 /* Forge7.json */; };
+		73B54F9F30E4D69B005B1C95 /* Forge8.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA030E4D69B005B1C95 /* Forge8.json */; };
+		73B54FA030E4D69B005B1C95 /* Forge9.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA130E4D69B005B1C95 /* Forge9.json */; };
+		73B54FA130E4D69B005B1C95 /* Forge10.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA230E4D69B005B1C95 /* Forge10.json */; };
+		73B54FA230E4D69B005B1C95 /* Forge11.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA330E4D69B005B1C95 /* Forge11.json */; };
+		73B54FA330E4D69B005B1C95 /* Forge12.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA430E4D69B005B1C95 /* Forge12.json */; };
+		73B54FA430E4D69B005B1C95 /* Forge13.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA530E4D69B005B1C95 /* Forge13.json */; };
+		73B54FA530E4D69B005B1C95 /* Forge14.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA630E4D69B005B1C95 /* Forge14.json */; };
+		73B54FA630E4D69B005B1C95 /* Forge15.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA730E4D69B005B1C95 /* Forge15.json */; };
+		73B54FA730E4D69B005B1C95 /* Forge16.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA830E4D69B005B1C95 /* Forge16.json */; };
+		73B54FA830E4D69B005B1C95 /* Forge17.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EA930E4D69B005B1C95 /* Forge17.json */; };
+		73B54FA930E4D69B005B1C95 /* Forge18.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EAA30E4D69B005B1C95 /* Forge18.json */; };
+		73B54FAA30E4D69B005B1C95 /* Forge19.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EAB30E4D69B005B1C95 /* Forge19.json */; };
+		73B54FAB30E4D69B005B1C95 /* Forge20.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EAC30E4D69B005B1C95 /* Forge20.json */; };
+		73B54FAC30E4D69B005B1C95 /* Forge21.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EAD30E4D69B005B1C95 /* Forge21.json */; };
+		73B54FAD30E4D69B005B1C95 /* Forge22.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EAE30E4D69B005B1C95 /* Forge22.json */; };
+		73B54FAE30E4D69B005B1C95 /* Forge23.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EAF30E4D69B005B1C95 /* Forge23.json */; };
+		73B54FAF30E4D69B005B1C95 /* Forge24.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EB030E4D69B005B1C95 /* Forge24.json */; };
+		73B54FB030E4D69B005B1C95 /* Forge25.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EB130E4D69B005B1C95 /* Forge25.json */; };
+		73B54FB130E4D69B005B1C95 /* Forge26.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EB230E4D69B005B1C95 /* Forge26.json */; };
+		73B54FB230E4D69B005B1C95 /* Forge27.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EB330E4D69B005B1C95 /* Forge27.json */; };
+		73B54FB330E4D69B005B1C95 /* Forge28.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EB430E4D69B005B1C95 /* Forge28.json */; };
+		73B54FB430E4D69B005B1C95 /* Forge29.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EB530E4D69B005B1C95 /* Forge29.json */; };
+		73B54FB530E4D69B005B1C95 /* HarbourLine.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EB930E4D69B005B1C95 /* HarbourLine.json */; };
+		73B54FB630E4D69B005B1C95 /* Keeper.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EC130E4D69B005B1C95 /* Keeper.json */; };
+		73B54FB730E4D69B005B1C95 /* LodgeModels.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EC430E4D69B005B1C95 /* LodgeModels.json */; };
+		73B54FB830E4D69B005B1C95 /* Loose0.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EC530E4D69B005B1C95 /* Loose0.json */; };
+		73B54FB930E4D69B005B1C95 /* Loose1.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EC630E4D69B005B1C95 /* Loose1.json */; };
+		73B54FBA30E4D69B005B1C95 /* Loose2.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EC730E4D69B005B1C95 /* Loose2.json */; };
+		73B54FBB30E4D69B005B1C95 /* Loose3.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EC830E4D69B005B1C95 /* Loose3.json */; };
+		73B54FBC30E4D69B005B1C95 /* Loose4.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EC930E4D69B005B1C95 /* Loose4.json */; };
+		73B54FBD30E4D69B005B1C95 /* Loose5.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ECA30E4D69B005B1C95 /* Loose5.json */; };
+		73B54FBE30E4D69B005B1C95 /* Loose6.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ECB30E4D69B005B1C95 /* Loose6.json */; };
+		73B54FBF30E4D69B005B1C95 /* Loose7.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ECC30E4D69B005B1C95 /* Loose7.json */; };
+		73B54FC030E4D69B005B1C95 /* Loose8.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ECD30E4D69B005B1C95 /* Loose8.json */; };
+		73B54FC130E4D69B005B1C95 /* Loose9.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ECE30E4D69B005B1C95 /* Loose9.json */; };
+		73B54FC230E4D69B005B1C95 /* Loose10.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ECF30E4D69B005B1C95 /* Loose10.json */; };
+		73B54FC330E4D69B005B1C95 /* Loose11.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED030E4D69B005B1C95 /* Loose11.json */; };
+		73B54FC430E4D69B005B1C95 /* Loose12.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED130E4D69B005B1C95 /* Loose12.json */; };
+		73B54FC530E4D69B005B1C95 /* Loose13.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED230E4D69B005B1C95 /* Loose13.json */; };
+		73B54FC630E4D69B005B1C95 /* Loose14.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED330E4D69B005B1C95 /* Loose14.json */; };
+		73B54FC730E4D69B005B1C95 /* Loose15.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED430E4D69B005B1C95 /* Loose15.json */; };
+		73B54FC830E4D69B005B1C95 /* Loose16.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED530E4D69B005B1C95 /* Loose16.json */; };
+		73B54FC930E4D69B005B1C95 /* Loose17.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED630E4D69B005B1C95 /* Loose17.json */; };
+		73B54FCA30E4D69B005B1C95 /* Loose18.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED730E4D69B005B1C95 /* Loose18.json */; };
+		73B54FCB30E4D69B005B1C95 /* Loose19.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED830E4D69B005B1C95 /* Loose19.json */; };
+		73B54FCC30E4D69B005B1C95 /* Loose20.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54ED930E4D69B005B1C95 /* Loose20.json */; };
+		73B54FCD30E4D69B005B1C95 /* Loose21.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EDA30E4D69B005B1C95 /* Loose21.json */; };
+		73B54FCE30E4D69B005B1C95 /* Loose22.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EDB30E4D69B005B1C95 /* Loose22.json */; };
+		73B54FCF30E4D69B005B1C95 /* Loose23.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EDC30E4D69B005B1C95 /* Loose23.json */; };
+		73B54FD030E4D69B005B1C95 /* Loose24.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EDD30E4D69B005B1C95 /* Loose24.json */; };
+		73B54FD130E4D69B005B1C95 /* Loose25.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EDE30E4D69B005B1C95 /* Loose25.json */; };
+		73B54FD230E4D69B005B1C95 /* Loose26.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EDF30E4D69B005B1C95 /* Loose26.json */; };
+		73B54FD330E4D69B005B1C95 /* Loose27.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EE030E4D69B005B1C95 /* Loose27.json */; };
+		73B54FD430E4D69B005B1C95 /* Loose28.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EE130E4D69B005B1C95 /* Loose28.json */; };
+		73B54FD530E4D69B005B1C95 /* Loose29.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EE230E4D69B005B1C95 /* Loose29.json */; };
+		73B54FD630E4D69B005B1C95 /* Loose30.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EE330E4D69B005B1C95 /* Loose30.json */; };
+		73B54FD730E4D69B005B1C95 /* Meadow.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EE730E4D69B005B1C95 /* Meadow.json */; };
+		73B54FD830E4D69B005B1C95 /* ModelShading.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EE930E4D69B005B1C95 /* ModelShading.json */; };
+		73B54FD930E4D69B005B1C95 /* ModuleList.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EEB30E4D69B005B1C95 /* ModuleList.json */; };
+		73B54FDA30E4D69B005B1C95 /* Moonwing.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EEE30E4D69B005B1C95 /* Moonwing.json */; };
+		73B54FDB30E4D69B005B1C95 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EF330E4D69B005B1C95 /* PrivacyInfo.xcprivacy */; };
+		73B54FDC30E4D69B005B1C95 /* Skyfin.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54EFE30E4D69B005B1C95 /* Skyfin.json */; };
+		73B54FDD30E4D69B005B1C95 /* Starflare.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54F0130E4D69B005B1C95 /* Starflare.json */; };
+		73B54FDE30E4D69B005B1C95 /* ToyMeshes.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54F0330E4D69B005B1C95 /* ToyMeshes.json */; };
+		73B54FDF30E4D69B005B1C95 /* ToySolids.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54F0530E4D69B005B1C95 /* ToySolids.json */; };
+		73B54FE030E4D69B005B1C95 /* Workshop.json in Resources */ = {isa = PBXBuildFile; fileRef = 73B54F0730E4D69B005B1C95 /* Workshop.json */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		0A5F9212B41EA59287501001 /* Island.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Island.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		73B54E3F30E4D69B005B1C95 /* FenceAnimal0.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal0.png; sourceTree = "<group>"; };
+		73B54E4030E4D69B005B1C95 /* FenceAnimal1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal1.png; sourceTree = "<group>"; };
+		73B54E4130E4D69B005B1C95 /* FenceAnimal2.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal2.png; sourceTree = "<group>"; };
+		73B54E4230E4D69B005B1C95 /* FenceAnimal3.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal3.png; sourceTree = "<group>"; };
+		73B54E4330E4D69B005B1C95 /* FenceAnimal4.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal4.png; sourceTree = "<group>"; };
+		73B54E4430E4D69B005B1C95 /* FenceAnimal5.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal5.png; sourceTree = "<group>"; };
+		73B54E4530E4D69B005B1C95 /* FenceAnimal6.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal6.png; sourceTree = "<group>"; };
+		73B54E4630E4D69B005B1C95 /* FenceAnimal7.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal7.png; sourceTree = "<group>"; };
+		73B54E4730E4D69B005B1C95 /* FenceAnimal8.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal8.png; sourceTree = "<group>"; };
+		73B54E4830E4D69B005B1C95 /* FenceAnimal9.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal9.png; sourceTree = "<group>"; };
+		73B54E4930E4D69B005B1C95 /* FenceAnimal10.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal10.png; sourceTree = "<group>"; };
+		73B54E4A30E4D69B005B1C95 /* FenceAnimal11.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FenceAnimal11.png; sourceTree = "<group>"; };
+		73B54E4C30E4D69B005B1C95 /* LodgeCell0.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell0.jpg; sourceTree = "<group>"; };
+		73B54E4D30E4D69B005B1C95 /* LodgeCell1.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell1.jpg; sourceTree = "<group>"; };
+		73B54E4E30E4D69B005B1C95 /* LodgeCell2.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell2.jpg; sourceTree = "<group>"; };
+		73B54E4F30E4D69B005B1C95 /* LodgeCell3.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell3.jpg; sourceTree = "<group>"; };
+		73B54E5030E4D69B005B1C95 /* LodgeCell4.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell4.jpg; sourceTree = "<group>"; };
+		73B54E5130E4D69B005B1C95 /* LodgeCell5.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell5.jpg; sourceTree = "<group>"; };
+		73B54E5230E4D69B005B1C95 /* LodgeCell6.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell6.jpg; sourceTree = "<group>"; };
+		73B54E5330E4D69B005B1C95 /* LodgeCell7.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell7.jpg; sourceTree = "<group>"; };
+		73B54E5430E4D69B005B1C95 /* LodgeCell8.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell8.jpg; sourceTree = "<group>"; };
+		73B54E5530E4D69B005B1C95 /* LodgeCell9.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell9.jpg; sourceTree = "<group>"; };
+		73B54E5630E4D69B005B1C95 /* LodgeCell10.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeCell10.jpg; sourceTree = "<group>"; };
+		73B54E5730E4D69B005B1C95 /* LodgeHouse.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeHouse.jpg; sourceTree = "<group>"; };
+		73B54E5830E4D69B005B1C95 /* LodgeHouse11.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeHouse11.jpg; sourceTree = "<group>"; };
+		73B54E5930E4D69B005B1C95 /* LodgeScene0.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene0.jpg; sourceTree = "<group>"; };
+		73B54E5A30E4D69B005B1C95 /* LodgeScene1.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene1.jpg; sourceTree = "<group>"; };
+		73B54E5B30E4D69B005B1C95 /* LodgeScene2.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene2.jpg; sourceTree = "<group>"; };
+		73B54E5C30E4D69B005B1C95 /* LodgeScene3.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene3.jpg; sourceTree = "<group>"; };
+		73B54E5D30E4D69B005B1C95 /* LodgeScene4.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene4.jpg; sourceTree = "<group>"; };
+		73B54E5E30E4D69B005B1C95 /* LodgeScene5.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene5.jpg; sourceTree = "<group>"; };
+		73B54E5F30E4D69B005B1C95 /* LodgeScene6.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene6.jpg; sourceTree = "<group>"; };
+		73B54E6030E4D69B005B1C95 /* LodgeScene7.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene7.jpg; sourceTree = "<group>"; };
+		73B54E6130E4D69B005B1C95 /* LodgeScene8.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene8.jpg; sourceTree = "<group>"; };
+		73B54E6230E4D69B005B1C95 /* LodgeScene9.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene9.jpg; sourceTree = "<group>"; };
+		73B54E6330E4D69B005B1C95 /* LodgeScene10.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = LodgeScene10.jpg; sourceTree = "<group>"; };
+		73B54E6530E4D69B005B1C95 /* bubble.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = bubble.wav; sourceTree = "<group>"; };
+		73B54E6630E4D69B005B1C95 /* chime.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = chime.wav; sourceTree = "<group>"; };
+		73B54E6730E4D69B005B1C95 /* click.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = click.wav; sourceTree = "<group>"; };
+		73B54E6830E4D69B005B1C95 /* click2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = click2.wav; sourceTree = "<group>"; };
+		73B54E6930E4D69B005B1C95 /* click3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = click3.wav; sourceTree = "<group>"; };
+		73B54E6A30E4D69B005B1C95 /* gear.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = gear.wav; sourceTree = "<group>"; };
+		73B54E6B30E4D69B005B1C95 /* rail.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = rail.wav; sourceTree = "<group>"; };
+		73B54E6C30E4D69B005B1C95 /* resident-0.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "resident-0.wav"; sourceTree = "<group>"; };
+		73B54E6D30E4D69B005B1C95 /* resident-1.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "resident-1.wav"; sourceTree = "<group>"; };
+		73B54E6E30E4D69B005B1C95 /* resident-2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "resident-2.wav"; sourceTree = "<group>"; };
+		73B54E6F30E4D69B005B1C95 /* resident-3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "resident-3.wav"; sourceTree = "<group>"; };
+		73B54E7030E4D69B005B1C95 /* resident-4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "resident-4.wav"; sourceTree = "<group>"; };
+		73B54E7130E4D69B005B1C95 /* resident-5.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "resident-5.wav"; sourceTree = "<group>"; };
+		73B54E7230E4D69B005B1C95 /* resident-6.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "resident-6.wav"; sourceTree = "<group>"; };
+		73B54E7330E4D69B005B1C95 /* resident-7.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "resident-7.wav"; sourceTree = "<group>"; };
+		73B54E7430E4D69B005B1C95 /* resident-8.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "resident-8.wav"; sourceTree = "<group>"; };
+		73B54E7530E4D69B005B1C95 /* tap.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tap.wav; sourceTree = "<group>"; };
+		73B54E7630E4D69B005B1C95 /* tap2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tap2.wav; sourceTree = "<group>"; };
+		73B54E7730E4D69B005B1C95 /* tap3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tap3.wav; sourceTree = "<group>"; };
+		73B54E7830E4D69B005B1C95 /* water.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = water.wav; sourceTree = "<group>"; };
+		73B54E7930E4D69B005B1C95 /* win.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = win.wav; sourceTree = "<group>"; };
+		73B54E7A30E4D69B005B1C95 /* wood.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = wood.wav; sourceTree = "<group>"; };
+		73B54E7B30E4D69B005B1C95 /* wood2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = wood2.wav; sourceTree = "<group>"; };
+		73B54E7C30E4D69B005B1C95 /* wood3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = wood3.wav; sourceTree = "<group>"; };
+		73B54E7E30E4D69B005B1C95 /* AnimalLodge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimalLodge.swift; sourceTree = "<group>"; };
+		73B54E7F30E4D69B005B1C95 /* ArrivalStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrivalStage.swift; sourceTree = "<group>"; };
+		73B54E8030E4D69B005B1C95 /* AssemblyBench.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssemblyBench.swift; sourceTree = "<group>"; };
+		73B54E8130E4D69B005B1C95 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		73B54E8230E4D69B005B1C95 /* AtlasAnimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasAnimator.swift; sourceTree = "<group>"; };
+		73B54E8330E4D69B005B1C95 /* AtlasLandmarks.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = AtlasLandmarks.json; sourceTree = "<group>"; };
+		73B54E8430E4D69B005B1C95 /* AtlasLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasLayout.swift; sourceTree = "<group>"; };
+		73B54E8530E4D69B005B1C95 /* AtlasMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasMotion.swift; sourceTree = "<group>"; };
+		73B54E8630E4D69B005B1C95 /* AtlasRailway.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasRailway.swift; sourceTree = "<group>"; };
+		73B54E8730E4D69B005B1C95 /* BondGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BondGame.swift; sourceTree = "<group>"; };
+		73B54E8830E4D69B005B1C95 /* BuildPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildPrompt.swift; sourceTree = "<group>"; };
+		73B54E8930E4D69B005B1C95 /* CanalBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanalBoard.swift; sourceTree = "<group>"; };
+		73B54E8A30E4D69B005B1C95 /* CanalGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanalGame.swift; sourceTree = "<group>"; };
+		73B54E8B30E4D69B005B1C95 /* CargoHarbor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CargoHarbor.swift; sourceTree = "<group>"; };
+		73B54E8C30E4D69B005B1C95 /* Classic.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Classic.json; sourceTree = "<group>"; };
+		73B54E8D30E4D69B005B1C95 /* DiveBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiveBoard.swift; sourceTree = "<group>"; };
+		73B54E8E30E4D69B005B1C95 /* DiveGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiveGame.swift; sourceTree = "<group>"; };
+		73B54E8F30E4D69B005B1C95 /* DockBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockBoard.swift; sourceTree = "<group>"; };
+		73B54E9030E4D69B005B1C95 /* DockModels.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = DockModels.json; sourceTree = "<group>"; };
+		73B54E9130E4D69B005B1C95 /* DockRoutes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = DockRoutes.json; sourceTree = "<group>"; };
+		73B54E9230E4D69B005B1C95 /* DockScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockScene.swift; sourceTree = "<group>"; };
+		73B54E9330E4D69B005B1C95 /* ExpeditionArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpeditionArt.swift; sourceTree = "<group>"; };
+		73B54E9430E4D69B005B1C95 /* FireBreath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FireBreath.swift; sourceTree = "<group>"; };
+		73B54E9530E4D69B005B1C95 /* FootProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FootProfile.swift; sourceTree = "<group>"; };
+		73B54E9630E4D69B005B1C95 /* ForestGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForestGame.swift; sourceTree = "<group>"; };
+		73B54E9730E4D69B005B1C95 /* ForestLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForestLogic.swift; sourceTree = "<group>"; };
+		73B54E9830E4D69B005B1C95 /* Forge0.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge0.json; sourceTree = "<group>"; };
+		73B54E9930E4D69B005B1C95 /* Forge1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge1.json; sourceTree = "<group>"; };
+		73B54E9A30E4D69B005B1C95 /* Forge2.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge2.json; sourceTree = "<group>"; };
+		73B54E9B30E4D69B005B1C95 /* Forge3.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge3.json; sourceTree = "<group>"; };
+		73B54E9C30E4D69B005B1C95 /* Forge4.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge4.json; sourceTree = "<group>"; };
+		73B54E9D30E4D69B005B1C95 /* Forge5.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge5.json; sourceTree = "<group>"; };
+		73B54E9E30E4D69B005B1C95 /* Forge6.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge6.json; sourceTree = "<group>"; };
+		73B54E9F30E4D69B005B1C95 /* Forge7.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge7.json; sourceTree = "<group>"; };
+		73B54EA030E4D69B005B1C95 /* Forge8.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge8.json; sourceTree = "<group>"; };
+		73B54EA130E4D69B005B1C95 /* Forge9.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge9.json; sourceTree = "<group>"; };
+		73B54EA230E4D69B005B1C95 /* Forge10.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge10.json; sourceTree = "<group>"; };
+		73B54EA330E4D69B005B1C95 /* Forge11.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge11.json; sourceTree = "<group>"; };
+		73B54EA430E4D69B005B1C95 /* Forge12.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge12.json; sourceTree = "<group>"; };
+		73B54EA530E4D69B005B1C95 /* Forge13.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge13.json; sourceTree = "<group>"; };
+		73B54EA630E4D69B005B1C95 /* Forge14.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge14.json; sourceTree = "<group>"; };
+		73B54EA730E4D69B005B1C95 /* Forge15.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge15.json; sourceTree = "<group>"; };
+		73B54EA830E4D69B005B1C95 /* Forge16.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge16.json; sourceTree = "<group>"; };
+		73B54EA930E4D69B005B1C95 /* Forge17.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge17.json; sourceTree = "<group>"; };
+		73B54EAA30E4D69B005B1C95 /* Forge18.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge18.json; sourceTree = "<group>"; };
+		73B54EAB30E4D69B005B1C95 /* Forge19.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge19.json; sourceTree = "<group>"; };
+		73B54EAC30E4D69B005B1C95 /* Forge20.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge20.json; sourceTree = "<group>"; };
+		73B54EAD30E4D69B005B1C95 /* Forge21.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge21.json; sourceTree = "<group>"; };
+		73B54EAE30E4D69B005B1C95 /* Forge22.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge22.json; sourceTree = "<group>"; };
+		73B54EAF30E4D69B005B1C95 /* Forge23.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge23.json; sourceTree = "<group>"; };
+		73B54EB030E4D69B005B1C95 /* Forge24.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge24.json; sourceTree = "<group>"; };
+		73B54EB130E4D69B005B1C95 /* Forge25.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge25.json; sourceTree = "<group>"; };
+		73B54EB230E4D69B005B1C95 /* Forge26.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge26.json; sourceTree = "<group>"; };
+		73B54EB330E4D69B005B1C95 /* Forge27.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge27.json; sourceTree = "<group>"; };
+		73B54EB430E4D69B005B1C95 /* Forge28.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge28.json; sourceTree = "<group>"; };
+		73B54EB530E4D69B005B1C95 /* Forge29.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Forge29.json; sourceTree = "<group>"; };
+		73B54EB630E4D69B005B1C95 /* Foundry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Foundry.swift; sourceTree = "<group>"; };
+		73B54EB730E4D69B005B1C95 /* FoundryStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundryStage.swift; sourceTree = "<group>"; };
+		73B54EB830E4D69B005B1C95 /* FreeBench.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreeBench.swift; sourceTree = "<group>"; };
+		73B54EB930E4D69B005B1C95 /* HarbourLine.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = HarbourLine.json; sourceTree = "<group>"; };
+		73B54EBA30E4D69B005B1C95 /* IslandApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandApp.swift; sourceTree = "<group>"; };
+		73B54EBB30E4D69B005B1C95 /* IslandAtlas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandAtlas.swift; sourceTree = "<group>"; };
+		73B54EBC30E4D69B005B1C95 /* IslandAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandAudio.swift; sourceTree = "<group>"; };
+		73B54EBD30E4D69B005B1C95 /* IslandCircuit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandCircuit.swift; sourceTree = "<group>"; };
+		73B54EBE30E4D69B005B1C95 /* IslandJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandJournal.swift; sourceTree = "<group>"; };
+		73B54EBF30E4D69B005B1C95 /* IslandProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandProgress.swift; sourceTree = "<group>"; };
+		73B54EC030E4D69B005B1C95 /* JourneyStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyStage.swift; sourceTree = "<group>"; };
+		73B54EC130E4D69B005B1C95 /* Keeper.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Keeper.json; sourceTree = "<group>"; };
+		73B54EC230E4D69B005B1C95 /* KitchenArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitchenArt.swift; sourceTree = "<group>"; };
+		73B54EC330E4D69B005B1C95 /* LiveAssemblies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveAssemblies.swift; sourceTree = "<group>"; };
+		73B54EC430E4D69B005B1C95 /* LodgeModels.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = LodgeModels.json; sourceTree = "<group>"; };
+		73B54EC530E4D69B005B1C95 /* Loose0.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose0.json; sourceTree = "<group>"; };
+		73B54EC630E4D69B005B1C95 /* Loose1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose1.json; sourceTree = "<group>"; };
+		73B54EC730E4D69B005B1C95 /* Loose2.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose2.json; sourceTree = "<group>"; };
+		73B54EC830E4D69B005B1C95 /* Loose3.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose3.json; sourceTree = "<group>"; };
+		73B54EC930E4D69B005B1C95 /* Loose4.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose4.json; sourceTree = "<group>"; };
+		73B54ECA30E4D69B005B1C95 /* Loose5.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose5.json; sourceTree = "<group>"; };
+		73B54ECB30E4D69B005B1C95 /* Loose6.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose6.json; sourceTree = "<group>"; };
+		73B54ECC30E4D69B005B1C95 /* Loose7.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose7.json; sourceTree = "<group>"; };
+		73B54ECD30E4D69B005B1C95 /* Loose8.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose8.json; sourceTree = "<group>"; };
+		73B54ECE30E4D69B005B1C95 /* Loose9.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose9.json; sourceTree = "<group>"; };
+		73B54ECF30E4D69B005B1C95 /* Loose10.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose10.json; sourceTree = "<group>"; };
+		73B54ED030E4D69B005B1C95 /* Loose11.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose11.json; sourceTree = "<group>"; };
+		73B54ED130E4D69B005B1C95 /* Loose12.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose12.json; sourceTree = "<group>"; };
+		73B54ED230E4D69B005B1C95 /* Loose13.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose13.json; sourceTree = "<group>"; };
+		73B54ED330E4D69B005B1C95 /* Loose14.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose14.json; sourceTree = "<group>"; };
+		73B54ED430E4D69B005B1C95 /* Loose15.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose15.json; sourceTree = "<group>"; };
+		73B54ED530E4D69B005B1C95 /* Loose16.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose16.json; sourceTree = "<group>"; };
+		73B54ED630E4D69B005B1C95 /* Loose17.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose17.json; sourceTree = "<group>"; };
+		73B54ED730E4D69B005B1C95 /* Loose18.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose18.json; sourceTree = "<group>"; };
+		73B54ED830E4D69B005B1C95 /* Loose19.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose19.json; sourceTree = "<group>"; };
+		73B54ED930E4D69B005B1C95 /* Loose20.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose20.json; sourceTree = "<group>"; };
+		73B54EDA30E4D69B005B1C95 /* Loose21.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose21.json; sourceTree = "<group>"; };
+		73B54EDB30E4D69B005B1C95 /* Loose22.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose22.json; sourceTree = "<group>"; };
+		73B54EDC30E4D69B005B1C95 /* Loose23.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose23.json; sourceTree = "<group>"; };
+		73B54EDD30E4D69B005B1C95 /* Loose24.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose24.json; sourceTree = "<group>"; };
+		73B54EDE30E4D69B005B1C95 /* Loose25.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose25.json; sourceTree = "<group>"; };
+		73B54EDF30E4D69B005B1C95 /* Loose26.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose26.json; sourceTree = "<group>"; };
+		73B54EE030E4D69B005B1C95 /* Loose27.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose27.json; sourceTree = "<group>"; };
+		73B54EE130E4D69B005B1C95 /* Loose28.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose28.json; sourceTree = "<group>"; };
+		73B54EE230E4D69B005B1C95 /* Loose29.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose29.json; sourceTree = "<group>"; };
+		73B54EE330E4D69B005B1C95 /* Loose30.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Loose30.json; sourceTree = "<group>"; };
+		73B54EE430E4D69B005B1C95 /* Machine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Machine.swift; sourceTree = "<group>"; };
+		73B54EE530E4D69B005B1C95 /* MachineDrawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineDrawing.swift; sourceTree = "<group>"; };
+		73B54EE630E4D69B005B1C95 /* MachineGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineGame.swift; sourceTree = "<group>"; };
+		73B54EE730E4D69B005B1C95 /* Meadow.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Meadow.json; sourceTree = "<group>"; };
+		73B54EE830E4D69B005B1C95 /* MeadowWalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeadowWalk.swift; sourceTree = "<group>"; };
+		73B54EE930E4D69B005B1C95 /* ModelShading.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ModelShading.json; sourceTree = "<group>"; };
+		73B54EEA30E4D69B005B1C95 /* ModuleBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleBuild.swift; sourceTree = "<group>"; };
+		73B54EEB30E4D69B005B1C95 /* ModuleList.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ModuleList.json; sourceTree = "<group>"; };
+		73B54EEC30E4D69B005B1C95 /* ModuleStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleStage.swift; sourceTree = "<group>"; };
+		73B54EED30E4D69B005B1C95 /* ModuleStudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleStudio.swift; sourceTree = "<group>"; };
+		73B54EEE30E4D69B005B1C95 /* Moonwing.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Moonwing.json; sourceTree = "<group>"; };
+		73B54EEF30E4D69B005B1C95 /* NumberBond.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumberBond.swift; sourceTree = "<group>"; };
+		73B54EF030E4D69B005B1C95 /* Parents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Parents.swift; sourceTree = "<group>"; };
+		73B54EF130E4D69B005B1C95 /* PatternGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternGame.swift; sourceTree = "<group>"; };
+		73B54EF230E4D69B005B1C95 /* Patterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Patterns.swift; sourceTree = "<group>"; };
+		73B54EF330E4D69B005B1C95 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		73B54EF430E4D69B005B1C95 /* Puzzles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Puzzles.swift; sourceTree = "<group>"; };
+		73B54EF530E4D69B005B1C95 /* RailBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailBoard.swift; sourceTree = "<group>"; };
+		73B54EF630E4D69B005B1C95 /* RailGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailGame.swift; sourceTree = "<group>"; };
+		73B54EF730E4D69B005B1C95 /* RailTown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailTown.swift; sourceTree = "<group>"; };
+		73B54EF830E4D69B005B1C95 /* ReefBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReefBackdrop.swift; sourceTree = "<group>"; };
+		73B54EF930E4D69B005B1C95 /* ReefSwimmers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReefSwimmers.swift; sourceTree = "<group>"; };
+		73B54EFA30E4D69B005B1C95 /* ResidentModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResidentModel.swift; sourceTree = "<group>"; };
+		73B54EFB30E4D69B005B1C95 /* SampleToy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleToy.swift; sourceTree = "<group>"; };
+		73B54EFC30E4D69B005B1C95 /* SandwichGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandwichGame.swift; sourceTree = "<group>"; };
+		73B54EFD30E4D69B005B1C95 /* SceneDecor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDecor.swift; sourceTree = "<group>"; };
+		73B54EFE30E4D69B005B1C95 /* Skyfin.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Skyfin.json; sourceTree = "<group>"; };
+		73B54EFF30E4D69B005B1C95 /* SkyfinRig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyfinRig.swift; sourceTree = "<group>"; };
+		73B54F0030E4D69B005B1C95 /* StageMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageMap.swift; sourceTree = "<group>"; };
+		73B54F0130E4D69B005B1C95 /* Starflare.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Starflare.json; sourceTree = "<group>"; };
+		73B54F0230E4D69B005B1C95 /* StoryIsland.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryIsland.swift; sourceTree = "<group>"; };
+		73B54F0330E4D69B005B1C95 /* ToyMeshes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ToyMeshes.json; sourceTree = "<group>"; };
+		73B54F0430E4D69B005B1C95 /* ToyScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToyScene.swift; sourceTree = "<group>"; };
+		73B54F0530E4D69B005B1C95 /* ToySolids.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ToySolids.json; sourceTree = "<group>"; };
+		73B54F0630E4D69B005B1C95 /* TripVehicle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripVehicle.swift; sourceTree = "<group>"; };
+		73B54F0730E4D69B005B1C95 /* Workshop.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Workshop.json; sourceTree = "<group>"; };
+		73B54F0830E4D69B005B1C95 /* Workshop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workshop.swift; sourceTree = "<group>"; };
+		73B54F0930E4D69B005B1C95 /* WorkshopAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopAction.swift; sourceTree = "<group>"; };
+		73B54F0A30E4D69B005B1C95 /* WorkshopBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopBook.swift; sourceTree = "<group>"; };
+		73B54F0B30E4D69B005B1C95 /* WorkshopDrive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopDrive.swift; sourceTree = "<group>"; };
+		73B54F0C30E4D69B005B1C95 /* WorkshopMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopMotion.swift; sourceTree = "<group>"; };
+		73B54F0D30E4D69B005B1C95 /* WorkshopOperate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopOperate.swift; sourceTree = "<group>"; };
+		73B54F0E30E4D69B005B1C95 /* WorkshopPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopPreview.swift; sourceTree = "<group>"; };
+		73B54F0F30E4D69B005B1C95 /* WorkshopRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopRun.swift; sourceTree = "<group>"; };
+		73B54F1030E4D69B005B1C95 /* World.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = World.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
-
-/* Begin PBXFileSystemSynchronizedRootGroup section */
-		0A5F9212B41EA59287501002 /* Island */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Island;
-			sourceTree = "<group>";
-		};
-/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		0A5F9212B41EA59287501003 /* Frameworks */ = {
@@ -32,7 +441,7 @@
 		0A5F9212B41EA59287501004 = {
 			isa = PBXGroup;
 			children = (
-				0A5F9212B41EA59287501002 /* Island */,
+				73B54F1130E4D69B005B1C95 /* Island */,
 				0A5F9212B41EA59287501005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -43,6 +452,244 @@
 				0A5F9212B41EA59287501001 /* Island.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		73B54E4B30E4D69B005B1C95 /* FenceArt */ = {
+			isa = PBXGroup;
+			children = (
+				73B54E3F30E4D69B005B1C95 /* FenceAnimal0.png */,
+				73B54E4030E4D69B005B1C95 /* FenceAnimal1.png */,
+				73B54E4130E4D69B005B1C95 /* FenceAnimal2.png */,
+				73B54E4230E4D69B005B1C95 /* FenceAnimal3.png */,
+				73B54E4330E4D69B005B1C95 /* FenceAnimal4.png */,
+				73B54E4430E4D69B005B1C95 /* FenceAnimal5.png */,
+				73B54E4530E4D69B005B1C95 /* FenceAnimal6.png */,
+				73B54E4630E4D69B005B1C95 /* FenceAnimal7.png */,
+				73B54E4730E4D69B005B1C95 /* FenceAnimal8.png */,
+				73B54E4830E4D69B005B1C95 /* FenceAnimal9.png */,
+				73B54E4930E4D69B005B1C95 /* FenceAnimal10.png */,
+				73B54E4A30E4D69B005B1C95 /* FenceAnimal11.png */,
+			);
+			path = FenceArt;
+			sourceTree = "<group>";
+		};
+		73B54E6430E4D69B005B1C95 /* LodgeArt */ = {
+			isa = PBXGroup;
+			children = (
+				73B54E4C30E4D69B005B1C95 /* LodgeCell0.jpg */,
+				73B54E4D30E4D69B005B1C95 /* LodgeCell1.jpg */,
+				73B54E4E30E4D69B005B1C95 /* LodgeCell2.jpg */,
+				73B54E4F30E4D69B005B1C95 /* LodgeCell3.jpg */,
+				73B54E5030E4D69B005B1C95 /* LodgeCell4.jpg */,
+				73B54E5130E4D69B005B1C95 /* LodgeCell5.jpg */,
+				73B54E5230E4D69B005B1C95 /* LodgeCell6.jpg */,
+				73B54E5330E4D69B005B1C95 /* LodgeCell7.jpg */,
+				73B54E5430E4D69B005B1C95 /* LodgeCell8.jpg */,
+				73B54E5530E4D69B005B1C95 /* LodgeCell9.jpg */,
+				73B54E5630E4D69B005B1C95 /* LodgeCell10.jpg */,
+				73B54E5730E4D69B005B1C95 /* LodgeHouse.jpg */,
+				73B54E5830E4D69B005B1C95 /* LodgeHouse11.jpg */,
+				73B54E5930E4D69B005B1C95 /* LodgeScene0.jpg */,
+				73B54E5A30E4D69B005B1C95 /* LodgeScene1.jpg */,
+				73B54E5B30E4D69B005B1C95 /* LodgeScene2.jpg */,
+				73B54E5C30E4D69B005B1C95 /* LodgeScene3.jpg */,
+				73B54E5D30E4D69B005B1C95 /* LodgeScene4.jpg */,
+				73B54E5E30E4D69B005B1C95 /* LodgeScene5.jpg */,
+				73B54E5F30E4D69B005B1C95 /* LodgeScene6.jpg */,
+				73B54E6030E4D69B005B1C95 /* LodgeScene7.jpg */,
+				73B54E6130E4D69B005B1C95 /* LodgeScene8.jpg */,
+				73B54E6230E4D69B005B1C95 /* LodgeScene9.jpg */,
+				73B54E6330E4D69B005B1C95 /* LodgeScene10.jpg */,
+			);
+			path = LodgeArt;
+			sourceTree = "<group>";
+		};
+		73B54E7D30E4D69B005B1C95 /* Sounds */ = {
+			isa = PBXGroup;
+			children = (
+				73B54E6530E4D69B005B1C95 /* bubble.wav */,
+				73B54E6630E4D69B005B1C95 /* chime.wav */,
+				73B54E6730E4D69B005B1C95 /* click.wav */,
+				73B54E6830E4D69B005B1C95 /* click2.wav */,
+				73B54E6930E4D69B005B1C95 /* click3.wav */,
+				73B54E6A30E4D69B005B1C95 /* gear.wav */,
+				73B54E6B30E4D69B005B1C95 /* rail.wav */,
+				73B54E6C30E4D69B005B1C95 /* resident-0.wav */,
+				73B54E6D30E4D69B005B1C95 /* resident-1.wav */,
+				73B54E6E30E4D69B005B1C95 /* resident-2.wav */,
+				73B54E6F30E4D69B005B1C95 /* resident-3.wav */,
+				73B54E7030E4D69B005B1C95 /* resident-4.wav */,
+				73B54E7130E4D69B005B1C95 /* resident-5.wav */,
+				73B54E7230E4D69B005B1C95 /* resident-6.wav */,
+				73B54E7330E4D69B005B1C95 /* resident-7.wav */,
+				73B54E7430E4D69B005B1C95 /* resident-8.wav */,
+				73B54E7530E4D69B005B1C95 /* tap.wav */,
+				73B54E7630E4D69B005B1C95 /* tap2.wav */,
+				73B54E7730E4D69B005B1C95 /* tap3.wav */,
+				73B54E7830E4D69B005B1C95 /* water.wav */,
+				73B54E7930E4D69B005B1C95 /* win.wav */,
+				73B54E7A30E4D69B005B1C95 /* wood.wav */,
+				73B54E7B30E4D69B005B1C95 /* wood2.wav */,
+				73B54E7C30E4D69B005B1C95 /* wood3.wav */,
+			);
+			path = Sounds;
+			sourceTree = "<group>";
+		};
+		73B54F1130E4D69B005B1C95 /* Island */ = {
+			isa = PBXGroup;
+			children = (
+				73B54E4B30E4D69B005B1C95 /* FenceArt */,
+				73B54E6430E4D69B005B1C95 /* LodgeArt */,
+				73B54E7D30E4D69B005B1C95 /* Sounds */,
+				73B54E7E30E4D69B005B1C95 /* AnimalLodge.swift */,
+				73B54E7F30E4D69B005B1C95 /* ArrivalStage.swift */,
+				73B54E8030E4D69B005B1C95 /* AssemblyBench.swift */,
+				73B54E8130E4D69B005B1C95 /* Assets.xcassets */,
+				73B54E8230E4D69B005B1C95 /* AtlasAnimator.swift */,
+				73B54E8330E4D69B005B1C95 /* AtlasLandmarks.json */,
+				73B54E8430E4D69B005B1C95 /* AtlasLayout.swift */,
+				73B54E8530E4D69B005B1C95 /* AtlasMotion.swift */,
+				73B54E8630E4D69B005B1C95 /* AtlasRailway.swift */,
+				73B54E8730E4D69B005B1C95 /* BondGame.swift */,
+				73B54E8830E4D69B005B1C95 /* BuildPrompt.swift */,
+				73B54E8930E4D69B005B1C95 /* CanalBoard.swift */,
+				73B54E8A30E4D69B005B1C95 /* CanalGame.swift */,
+				73B54E8B30E4D69B005B1C95 /* CargoHarbor.swift */,
+				73B54E8C30E4D69B005B1C95 /* Classic.json */,
+				73B54E8D30E4D69B005B1C95 /* DiveBoard.swift */,
+				73B54E8E30E4D69B005B1C95 /* DiveGame.swift */,
+				73B54E8F30E4D69B005B1C95 /* DockBoard.swift */,
+				73B54E9030E4D69B005B1C95 /* DockModels.json */,
+				73B54E9130E4D69B005B1C95 /* DockRoutes.json */,
+				73B54E9230E4D69B005B1C95 /* DockScene.swift */,
+				73B54E9330E4D69B005B1C95 /* ExpeditionArt.swift */,
+				73B54E9430E4D69B005B1C95 /* FireBreath.swift */,
+				73B54E9530E4D69B005B1C95 /* FootProfile.swift */,
+				73B54E9630E4D69B005B1C95 /* ForestGame.swift */,
+				73B54E9730E4D69B005B1C95 /* ForestLogic.swift */,
+				73B54E9830E4D69B005B1C95 /* Forge0.json */,
+				73B54E9930E4D69B005B1C95 /* Forge1.json */,
+				73B54E9A30E4D69B005B1C95 /* Forge2.json */,
+				73B54E9B30E4D69B005B1C95 /* Forge3.json */,
+				73B54E9C30E4D69B005B1C95 /* Forge4.json */,
+				73B54E9D30E4D69B005B1C95 /* Forge5.json */,
+				73B54E9E30E4D69B005B1C95 /* Forge6.json */,
+				73B54E9F30E4D69B005B1C95 /* Forge7.json */,
+				73B54EA030E4D69B005B1C95 /* Forge8.json */,
+				73B54EA130E4D69B005B1C95 /* Forge9.json */,
+				73B54EA230E4D69B005B1C95 /* Forge10.json */,
+				73B54EA330E4D69B005B1C95 /* Forge11.json */,
+				73B54EA430E4D69B005B1C95 /* Forge12.json */,
+				73B54EA530E4D69B005B1C95 /* Forge13.json */,
+				73B54EA630E4D69B005B1C95 /* Forge14.json */,
+				73B54EA730E4D69B005B1C95 /* Forge15.json */,
+				73B54EA830E4D69B005B1C95 /* Forge16.json */,
+				73B54EA930E4D69B005B1C95 /* Forge17.json */,
+				73B54EAA30E4D69B005B1C95 /* Forge18.json */,
+				73B54EAB30E4D69B005B1C95 /* Forge19.json */,
+				73B54EAC30E4D69B005B1C95 /* Forge20.json */,
+				73B54EAD30E4D69B005B1C95 /* Forge21.json */,
+				73B54EAE30E4D69B005B1C95 /* Forge22.json */,
+				73B54EAF30E4D69B005B1C95 /* Forge23.json */,
+				73B54EB030E4D69B005B1C95 /* Forge24.json */,
+				73B54EB130E4D69B005B1C95 /* Forge25.json */,
+				73B54EB230E4D69B005B1C95 /* Forge26.json */,
+				73B54EB330E4D69B005B1C95 /* Forge27.json */,
+				73B54EB430E4D69B005B1C95 /* Forge28.json */,
+				73B54EB530E4D69B005B1C95 /* Forge29.json */,
+				73B54EB630E4D69B005B1C95 /* Foundry.swift */,
+				73B54EB730E4D69B005B1C95 /* FoundryStage.swift */,
+				73B54EB830E4D69B005B1C95 /* FreeBench.swift */,
+				73B54EB930E4D69B005B1C95 /* HarbourLine.json */,
+				73B54EBA30E4D69B005B1C95 /* IslandApp.swift */,
+				73B54EBB30E4D69B005B1C95 /* IslandAtlas.swift */,
+				73B54EBC30E4D69B005B1C95 /* IslandAudio.swift */,
+				73B54EBD30E4D69B005B1C95 /* IslandCircuit.swift */,
+				73B54EBE30E4D69B005B1C95 /* IslandJournal.swift */,
+				73B54EBF30E4D69B005B1C95 /* IslandProgress.swift */,
+				73B54EC030E4D69B005B1C95 /* JourneyStage.swift */,
+				73B54EC130E4D69B005B1C95 /* Keeper.json */,
+				73B54EC230E4D69B005B1C95 /* KitchenArt.swift */,
+				73B54EC330E4D69B005B1C95 /* LiveAssemblies.swift */,
+				73B54EC430E4D69B005B1C95 /* LodgeModels.json */,
+				73B54EC530E4D69B005B1C95 /* Loose0.json */,
+				73B54EC630E4D69B005B1C95 /* Loose1.json */,
+				73B54EC730E4D69B005B1C95 /* Loose2.json */,
+				73B54EC830E4D69B005B1C95 /* Loose3.json */,
+				73B54EC930E4D69B005B1C95 /* Loose4.json */,
+				73B54ECA30E4D69B005B1C95 /* Loose5.json */,
+				73B54ECB30E4D69B005B1C95 /* Loose6.json */,
+				73B54ECC30E4D69B005B1C95 /* Loose7.json */,
+				73B54ECD30E4D69B005B1C95 /* Loose8.json */,
+				73B54ECE30E4D69B005B1C95 /* Loose9.json */,
+				73B54ECF30E4D69B005B1C95 /* Loose10.json */,
+				73B54ED030E4D69B005B1C95 /* Loose11.json */,
+				73B54ED130E4D69B005B1C95 /* Loose12.json */,
+				73B54ED230E4D69B005B1C95 /* Loose13.json */,
+				73B54ED330E4D69B005B1C95 /* Loose14.json */,
+				73B54ED430E4D69B005B1C95 /* Loose15.json */,
+				73B54ED530E4D69B005B1C95 /* Loose16.json */,
+				73B54ED630E4D69B005B1C95 /* Loose17.json */,
+				73B54ED730E4D69B005B1C95 /* Loose18.json */,
+				73B54ED830E4D69B005B1C95 /* Loose19.json */,
+				73B54ED930E4D69B005B1C95 /* Loose20.json */,
+				73B54EDA30E4D69B005B1C95 /* Loose21.json */,
+				73B54EDB30E4D69B005B1C95 /* Loose22.json */,
+				73B54EDC30E4D69B005B1C95 /* Loose23.json */,
+				73B54EDD30E4D69B005B1C95 /* Loose24.json */,
+				73B54EDE30E4D69B005B1C95 /* Loose25.json */,
+				73B54EDF30E4D69B005B1C95 /* Loose26.json */,
+				73B54EE030E4D69B005B1C95 /* Loose27.json */,
+				73B54EE130E4D69B005B1C95 /* Loose28.json */,
+				73B54EE230E4D69B005B1C95 /* Loose29.json */,
+				73B54EE330E4D69B005B1C95 /* Loose30.json */,
+				73B54EE430E4D69B005B1C95 /* Machine.swift */,
+				73B54EE530E4D69B005B1C95 /* MachineDrawing.swift */,
+				73B54EE630E4D69B005B1C95 /* MachineGame.swift */,
+				73B54EE730E4D69B005B1C95 /* Meadow.json */,
+				73B54EE830E4D69B005B1C95 /* MeadowWalk.swift */,
+				73B54EE930E4D69B005B1C95 /* ModelShading.json */,
+				73B54EEA30E4D69B005B1C95 /* ModuleBuild.swift */,
+				73B54EEB30E4D69B005B1C95 /* ModuleList.json */,
+				73B54EEC30E4D69B005B1C95 /* ModuleStage.swift */,
+				73B54EED30E4D69B005B1C95 /* ModuleStudio.swift */,
+				73B54EEE30E4D69B005B1C95 /* Moonwing.json */,
+				73B54EEF30E4D69B005B1C95 /* NumberBond.swift */,
+				73B54EF030E4D69B005B1C95 /* Parents.swift */,
+				73B54EF130E4D69B005B1C95 /* PatternGame.swift */,
+				73B54EF230E4D69B005B1C95 /* Patterns.swift */,
+				73B54EF330E4D69B005B1C95 /* PrivacyInfo.xcprivacy */,
+				73B54EF430E4D69B005B1C95 /* Puzzles.swift */,
+				73B54EF530E4D69B005B1C95 /* RailBoard.swift */,
+				73B54EF630E4D69B005B1C95 /* RailGame.swift */,
+				73B54EF730E4D69B005B1C95 /* RailTown.swift */,
+				73B54EF830E4D69B005B1C95 /* ReefBackdrop.swift */,
+				73B54EF930E4D69B005B1C95 /* ReefSwimmers.swift */,
+				73B54EFA30E4D69B005B1C95 /* ResidentModel.swift */,
+				73B54EFB30E4D69B005B1C95 /* SampleToy.swift */,
+				73B54EFC30E4D69B005B1C95 /* SandwichGame.swift */,
+				73B54EFD30E4D69B005B1C95 /* SceneDecor.swift */,
+				73B54EFE30E4D69B005B1C95 /* Skyfin.json */,
+				73B54EFF30E4D69B005B1C95 /* SkyfinRig.swift */,
+				73B54F0030E4D69B005B1C95 /* StageMap.swift */,
+				73B54F0130E4D69B005B1C95 /* Starflare.json */,
+				73B54F0230E4D69B005B1C95 /* StoryIsland.swift */,
+				73B54F0330E4D69B005B1C95 /* ToyMeshes.json */,
+				73B54F0430E4D69B005B1C95 /* ToyScene.swift */,
+				73B54F0530E4D69B005B1C95 /* ToySolids.json */,
+				73B54F0630E4D69B005B1C95 /* TripVehicle.swift */,
+				73B54F0730E4D69B005B1C95 /* Workshop.json */,
+				73B54F0830E4D69B005B1C95 /* Workshop.swift */,
+				73B54F0930E4D69B005B1C95 /* WorkshopAction.swift */,
+				73B54F0A30E4D69B005B1C95 /* WorkshopBook.swift */,
+				73B54F0B30E4D69B005B1C95 /* WorkshopDrive.swift */,
+				73B54F0C30E4D69B005B1C95 /* WorkshopMotion.swift */,
+				73B54F0D30E4D69B005B1C95 /* WorkshopOperate.swift */,
+				73B54F0E30E4D69B005B1C95 /* WorkshopPreview.swift */,
+				73B54F0F30E4D69B005B1C95 /* WorkshopRun.swift */,
+				73B54F1030E4D69B005B1C95 /* World.swift */,
+			);
+			path = Island;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -59,9 +706,6 @@
 			buildRules = (
 			);
 			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				0A5F9212B41EA59287501002 /* Island */,
 			);
 			name = Island;
 			packageProductDependencies = (
@@ -109,6 +753,145 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				73B54F5630E4D69B005B1C95 /* FenceAnimal0.png in Resources */,
+				73B54F5730E4D69B005B1C95 /* FenceAnimal1.png in Resources */,
+				73B54F5830E4D69B005B1C95 /* FenceAnimal2.png in Resources */,
+				73B54F5930E4D69B005B1C95 /* FenceAnimal3.png in Resources */,
+				73B54F5A30E4D69B005B1C95 /* FenceAnimal4.png in Resources */,
+				73B54F5B30E4D69B005B1C95 /* FenceAnimal5.png in Resources */,
+				73B54F5C30E4D69B005B1C95 /* FenceAnimal6.png in Resources */,
+				73B54F5D30E4D69B005B1C95 /* FenceAnimal7.png in Resources */,
+				73B54F5E30E4D69B005B1C95 /* FenceAnimal8.png in Resources */,
+				73B54F5F30E4D69B005B1C95 /* FenceAnimal9.png in Resources */,
+				73B54F6030E4D69B005B1C95 /* FenceAnimal10.png in Resources */,
+				73B54F6130E4D69B005B1C95 /* FenceAnimal11.png in Resources */,
+				73B54F6230E4D69B005B1C95 /* LodgeCell0.jpg in Resources */,
+				73B54F6330E4D69B005B1C95 /* LodgeCell1.jpg in Resources */,
+				73B54F6430E4D69B005B1C95 /* LodgeCell2.jpg in Resources */,
+				73B54F6530E4D69B005B1C95 /* LodgeCell3.jpg in Resources */,
+				73B54F6630E4D69B005B1C95 /* LodgeCell4.jpg in Resources */,
+				73B54F6730E4D69B005B1C95 /* LodgeCell5.jpg in Resources */,
+				73B54F6830E4D69B005B1C95 /* LodgeCell6.jpg in Resources */,
+				73B54F6930E4D69B005B1C95 /* LodgeCell7.jpg in Resources */,
+				73B54F6A30E4D69B005B1C95 /* LodgeCell8.jpg in Resources */,
+				73B54F6B30E4D69B005B1C95 /* LodgeCell9.jpg in Resources */,
+				73B54F6C30E4D69B005B1C95 /* LodgeCell10.jpg in Resources */,
+				73B54F6D30E4D69B005B1C95 /* LodgeHouse.jpg in Resources */,
+				73B54F6E30E4D69B005B1C95 /* LodgeHouse11.jpg in Resources */,
+				73B54F6F30E4D69B005B1C95 /* LodgeScene0.jpg in Resources */,
+				73B54F7030E4D69B005B1C95 /* LodgeScene1.jpg in Resources */,
+				73B54F7130E4D69B005B1C95 /* LodgeScene2.jpg in Resources */,
+				73B54F7230E4D69B005B1C95 /* LodgeScene3.jpg in Resources */,
+				73B54F7330E4D69B005B1C95 /* LodgeScene4.jpg in Resources */,
+				73B54F7430E4D69B005B1C95 /* LodgeScene5.jpg in Resources */,
+				73B54F7530E4D69B005B1C95 /* LodgeScene6.jpg in Resources */,
+				73B54F7630E4D69B005B1C95 /* LodgeScene7.jpg in Resources */,
+				73B54F7730E4D69B005B1C95 /* LodgeScene8.jpg in Resources */,
+				73B54F7830E4D69B005B1C95 /* LodgeScene9.jpg in Resources */,
+				73B54F7930E4D69B005B1C95 /* LodgeScene10.jpg in Resources */,
+				73B54F7A30E4D69B005B1C95 /* bubble.wav in Resources */,
+				73B54F7B30E4D69B005B1C95 /* chime.wav in Resources */,
+				73B54F7C30E4D69B005B1C95 /* click.wav in Resources */,
+				73B54F7D30E4D69B005B1C95 /* click2.wav in Resources */,
+				73B54F7E30E4D69B005B1C95 /* click3.wav in Resources */,
+				73B54F7F30E4D69B005B1C95 /* gear.wav in Resources */,
+				73B54F8030E4D69B005B1C95 /* rail.wav in Resources */,
+				73B54F8130E4D69B005B1C95 /* resident-0.wav in Resources */,
+				73B54F8230E4D69B005B1C95 /* resident-1.wav in Resources */,
+				73B54F8330E4D69B005B1C95 /* resident-2.wav in Resources */,
+				73B54F8430E4D69B005B1C95 /* resident-3.wav in Resources */,
+				73B54F8530E4D69B005B1C95 /* resident-4.wav in Resources */,
+				73B54F8630E4D69B005B1C95 /* resident-5.wav in Resources */,
+				73B54F8730E4D69B005B1C95 /* resident-6.wav in Resources */,
+				73B54F8830E4D69B005B1C95 /* resident-7.wav in Resources */,
+				73B54F8930E4D69B005B1C95 /* resident-8.wav in Resources */,
+				73B54F8A30E4D69B005B1C95 /* tap.wav in Resources */,
+				73B54F8B30E4D69B005B1C95 /* tap2.wav in Resources */,
+				73B54F8C30E4D69B005B1C95 /* tap3.wav in Resources */,
+				73B54F8D30E4D69B005B1C95 /* water.wav in Resources */,
+				73B54F8E30E4D69B005B1C95 /* win.wav in Resources */,
+				73B54F8F30E4D69B005B1C95 /* wood.wav in Resources */,
+				73B54F9030E4D69B005B1C95 /* wood2.wav in Resources */,
+				73B54F9130E4D69B005B1C95 /* wood3.wav in Resources */,
+				73B54F9230E4D69B005B1C95 /* Assets.xcassets in Resources */,
+				73B54F9330E4D69B005B1C95 /* AtlasLandmarks.json in Resources */,
+				73B54F9430E4D69B005B1C95 /* Classic.json in Resources */,
+				73B54F9530E4D69B005B1C95 /* DockModels.json in Resources */,
+				73B54F9630E4D69B005B1C95 /* DockRoutes.json in Resources */,
+				73B54F9730E4D69B005B1C95 /* Forge0.json in Resources */,
+				73B54F9830E4D69B005B1C95 /* Forge1.json in Resources */,
+				73B54F9930E4D69B005B1C95 /* Forge2.json in Resources */,
+				73B54F9A30E4D69B005B1C95 /* Forge3.json in Resources */,
+				73B54F9B30E4D69B005B1C95 /* Forge4.json in Resources */,
+				73B54F9C30E4D69B005B1C95 /* Forge5.json in Resources */,
+				73B54F9D30E4D69B005B1C95 /* Forge6.json in Resources */,
+				73B54F9E30E4D69B005B1C95 /* Forge7.json in Resources */,
+				73B54F9F30E4D69B005B1C95 /* Forge8.json in Resources */,
+				73B54FA030E4D69B005B1C95 /* Forge9.json in Resources */,
+				73B54FA130E4D69B005B1C95 /* Forge10.json in Resources */,
+				73B54FA230E4D69B005B1C95 /* Forge11.json in Resources */,
+				73B54FA330E4D69B005B1C95 /* Forge12.json in Resources */,
+				73B54FA430E4D69B005B1C95 /* Forge13.json in Resources */,
+				73B54FA530E4D69B005B1C95 /* Forge14.json in Resources */,
+				73B54FA630E4D69B005B1C95 /* Forge15.json in Resources */,
+				73B54FA730E4D69B005B1C95 /* Forge16.json in Resources */,
+				73B54FA830E4D69B005B1C95 /* Forge17.json in Resources */,
+				73B54FA930E4D69B005B1C95 /* Forge18.json in Resources */,
+				73B54FAA30E4D69B005B1C95 /* Forge19.json in Resources */,
+				73B54FAB30E4D69B005B1C95 /* Forge20.json in Resources */,
+				73B54FAC30E4D69B005B1C95 /* Forge21.json in Resources */,
+				73B54FAD30E4D69B005B1C95 /* Forge22.json in Resources */,
+				73B54FAE30E4D69B005B1C95 /* Forge23.json in Resources */,
+				73B54FAF30E4D69B005B1C95 /* Forge24.json in Resources */,
+				73B54FB030E4D69B005B1C95 /* Forge25.json in Resources */,
+				73B54FB130E4D69B005B1C95 /* Forge26.json in Resources */,
+				73B54FB230E4D69B005B1C95 /* Forge27.json in Resources */,
+				73B54FB330E4D69B005B1C95 /* Forge28.json in Resources */,
+				73B54FB430E4D69B005B1C95 /* Forge29.json in Resources */,
+				73B54FB530E4D69B005B1C95 /* HarbourLine.json in Resources */,
+				73B54FB630E4D69B005B1C95 /* Keeper.json in Resources */,
+				73B54FB730E4D69B005B1C95 /* LodgeModels.json in Resources */,
+				73B54FB830E4D69B005B1C95 /* Loose0.json in Resources */,
+				73B54FB930E4D69B005B1C95 /* Loose1.json in Resources */,
+				73B54FBA30E4D69B005B1C95 /* Loose2.json in Resources */,
+				73B54FBB30E4D69B005B1C95 /* Loose3.json in Resources */,
+				73B54FBC30E4D69B005B1C95 /* Loose4.json in Resources */,
+				73B54FBD30E4D69B005B1C95 /* Loose5.json in Resources */,
+				73B54FBE30E4D69B005B1C95 /* Loose6.json in Resources */,
+				73B54FBF30E4D69B005B1C95 /* Loose7.json in Resources */,
+				73B54FC030E4D69B005B1C95 /* Loose8.json in Resources */,
+				73B54FC130E4D69B005B1C95 /* Loose9.json in Resources */,
+				73B54FC230E4D69B005B1C95 /* Loose10.json in Resources */,
+				73B54FC330E4D69B005B1C95 /* Loose11.json in Resources */,
+				73B54FC430E4D69B005B1C95 /* Loose12.json in Resources */,
+				73B54FC530E4D69B005B1C95 /* Loose13.json in Resources */,
+				73B54FC630E4D69B005B1C95 /* Loose14.json in Resources */,
+				73B54FC730E4D69B005B1C95 /* Loose15.json in Resources */,
+				73B54FC830E4D69B005B1C95 /* Loose16.json in Resources */,
+				73B54FC930E4D69B005B1C95 /* Loose17.json in Resources */,
+				73B54FCA30E4D69B005B1C95 /* Loose18.json in Resources */,
+				73B54FCB30E4D69B005B1C95 /* Loose19.json in Resources */,
+				73B54FCC30E4D69B005B1C95 /* Loose20.json in Resources */,
+				73B54FCD30E4D69B005B1C95 /* Loose21.json in Resources */,
+				73B54FCE30E4D69B005B1C95 /* Loose22.json in Resources */,
+				73B54FCF30E4D69B005B1C95 /* Loose23.json in Resources */,
+				73B54FD030E4D69B005B1C95 /* Loose24.json in Resources */,
+				73B54FD130E4D69B005B1C95 /* Loose25.json in Resources */,
+				73B54FD230E4D69B005B1C95 /* Loose26.json in Resources */,
+				73B54FD330E4D69B005B1C95 /* Loose27.json in Resources */,
+				73B54FD430E4D69B005B1C95 /* Loose28.json in Resources */,
+				73B54FD530E4D69B005B1C95 /* Loose29.json in Resources */,
+				73B54FD630E4D69B005B1C95 /* Loose30.json in Resources */,
+				73B54FD730E4D69B005B1C95 /* Meadow.json in Resources */,
+				73B54FD830E4D69B005B1C95 /* ModelShading.json in Resources */,
+				73B54FD930E4D69B005B1C95 /* ModuleList.json in Resources */,
+				73B54FDA30E4D69B005B1C95 /* Moonwing.json in Resources */,
+				73B54FDB30E4D69B005B1C95 /* PrivacyInfo.xcprivacy in Resources */,
+				73B54FDC30E4D69B005B1C95 /* Skyfin.json in Resources */,
+				73B54FDD30E4D69B005B1C95 /* Starflare.json in Resources */,
+				73B54FDE30E4D69B005B1C95 /* ToyMeshes.json in Resources */,
+				73B54FDF30E4D69B005B1C95 /* ToySolids.json in Resources */,
+				73B54FE030E4D69B005B1C95 /* Workshop.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -119,6 +902,74 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				73B54F1230E4D69B005B1C95 /* AnimalLodge.swift in Sources */,
+				73B54F1330E4D69B005B1C95 /* ArrivalStage.swift in Sources */,
+				73B54F1430E4D69B005B1C95 /* AssemblyBench.swift in Sources */,
+				73B54F1530E4D69B005B1C95 /* AtlasAnimator.swift in Sources */,
+				73B54F1630E4D69B005B1C95 /* AtlasLayout.swift in Sources */,
+				73B54F1730E4D69B005B1C95 /* AtlasMotion.swift in Sources */,
+				73B54F1830E4D69B005B1C95 /* AtlasRailway.swift in Sources */,
+				73B54F1930E4D69B005B1C95 /* BondGame.swift in Sources */,
+				73B54F1A30E4D69B005B1C95 /* BuildPrompt.swift in Sources */,
+				73B54F1B30E4D69B005B1C95 /* CanalBoard.swift in Sources */,
+				73B54F1C30E4D69B005B1C95 /* CanalGame.swift in Sources */,
+				73B54F1D30E4D69B005B1C95 /* CargoHarbor.swift in Sources */,
+				73B54F1E30E4D69B005B1C95 /* DiveBoard.swift in Sources */,
+				73B54F1F30E4D69B005B1C95 /* DiveGame.swift in Sources */,
+				73B54F2030E4D69B005B1C95 /* DockBoard.swift in Sources */,
+				73B54F2130E4D69B005B1C95 /* DockScene.swift in Sources */,
+				73B54F2230E4D69B005B1C95 /* ExpeditionArt.swift in Sources */,
+				73B54F2330E4D69B005B1C95 /* FireBreath.swift in Sources */,
+				73B54F2430E4D69B005B1C95 /* FootProfile.swift in Sources */,
+				73B54F2530E4D69B005B1C95 /* ForestGame.swift in Sources */,
+				73B54F2630E4D69B005B1C95 /* ForestLogic.swift in Sources */,
+				73B54F2730E4D69B005B1C95 /* Foundry.swift in Sources */,
+				73B54F2830E4D69B005B1C95 /* FoundryStage.swift in Sources */,
+				73B54F2930E4D69B005B1C95 /* FreeBench.swift in Sources */,
+				73B54F2A30E4D69B005B1C95 /* IslandApp.swift in Sources */,
+				73B54F2B30E4D69B005B1C95 /* IslandAtlas.swift in Sources */,
+				73B54F2C30E4D69B005B1C95 /* IslandAudio.swift in Sources */,
+				73B54F2D30E4D69B005B1C95 /* IslandCircuit.swift in Sources */,
+				73B54F2E30E4D69B005B1C95 /* IslandJournal.swift in Sources */,
+				73B54F2F30E4D69B005B1C95 /* IslandProgress.swift in Sources */,
+				73B54F3030E4D69B005B1C95 /* JourneyStage.swift in Sources */,
+				73B54F3130E4D69B005B1C95 /* KitchenArt.swift in Sources */,
+				73B54F3230E4D69B005B1C95 /* LiveAssemblies.swift in Sources */,
+				73B54F3330E4D69B005B1C95 /* Machine.swift in Sources */,
+				73B54F3430E4D69B005B1C95 /* MachineDrawing.swift in Sources */,
+				73B54F3530E4D69B005B1C95 /* MachineGame.swift in Sources */,
+				73B54F3630E4D69B005B1C95 /* MeadowWalk.swift in Sources */,
+				73B54F3730E4D69B005B1C95 /* ModuleBuild.swift in Sources */,
+				73B54F3830E4D69B005B1C95 /* ModuleStage.swift in Sources */,
+				73B54F3930E4D69B005B1C95 /* ModuleStudio.swift in Sources */,
+				73B54F3A30E4D69B005B1C95 /* NumberBond.swift in Sources */,
+				73B54F3B30E4D69B005B1C95 /* Parents.swift in Sources */,
+				73B54F3C30E4D69B005B1C95 /* PatternGame.swift in Sources */,
+				73B54F3D30E4D69B005B1C95 /* Patterns.swift in Sources */,
+				73B54F3E30E4D69B005B1C95 /* Puzzles.swift in Sources */,
+				73B54F3F30E4D69B005B1C95 /* RailBoard.swift in Sources */,
+				73B54F4030E4D69B005B1C95 /* RailGame.swift in Sources */,
+				73B54F4130E4D69B005B1C95 /* RailTown.swift in Sources */,
+				73B54F4230E4D69B005B1C95 /* ReefBackdrop.swift in Sources */,
+				73B54F4330E4D69B005B1C95 /* ReefSwimmers.swift in Sources */,
+				73B54F4430E4D69B005B1C95 /* ResidentModel.swift in Sources */,
+				73B54F4530E4D69B005B1C95 /* SampleToy.swift in Sources */,
+				73B54F4630E4D69B005B1C95 /* SandwichGame.swift in Sources */,
+				73B54F4730E4D69B005B1C95 /* SceneDecor.swift in Sources */,
+				73B54F4830E4D69B005B1C95 /* SkyfinRig.swift in Sources */,
+				73B54F4930E4D69B005B1C95 /* StageMap.swift in Sources */,
+				73B54F4A30E4D69B005B1C95 /* StoryIsland.swift in Sources */,
+				73B54F4B30E4D69B005B1C95 /* ToyScene.swift in Sources */,
+				73B54F4C30E4D69B005B1C95 /* TripVehicle.swift in Sources */,
+				73B54F4D30E4D69B005B1C95 /* Workshop.swift in Sources */,
+				73B54F4E30E4D69B005B1C95 /* WorkshopAction.swift in Sources */,
+				73B54F4F30E4D69B005B1C95 /* WorkshopBook.swift in Sources */,
+				73B54F5030E4D69B005B1C95 /* WorkshopDrive.swift in Sources */,
+				73B54F5130E4D69B005B1C95 /* WorkshopMotion.swift in Sources */,
+				73B54F5230E4D69B005B1C95 /* WorkshopOperate.swift in Sources */,
+				73B54F5330E4D69B005B1C95 /* WorkshopPreview.swift in Sources */,
+				73B54F5430E4D69B005B1C95 /* WorkshopRun.swift in Sources */,
+				73B54F5530E4D69B005B1C95 /* World.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

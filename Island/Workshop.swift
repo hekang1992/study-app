@@ -20,17 +20,25 @@ struct Workshop: View {
   @Environment(Play.self) var play
   @Environment(\.accessibilityReduceMotion) var reduced
   @State private var book = WorkshopBook.load()
-  @State private var tab = (WorkshopBook.load().current ?? 0) / 5
+  @State private var tab = KitModel.category(WorkshopBook.load().current ?? 0)
   @State private var editing: Int?
   @State private var challenge: KitChallenge?
   @State private var studio: Int?
   @State private var classic = false
   @State private var archive = false
+  @State private var harbor = false
+  @State private var dockLevel = DockBoard.load().level
   var body: some View {
     GeometryReader { area in
       let width = area.size.width
       let height = area.size.height
-      if let seed = studio {
+      if harbor {
+        CargoHarbor {
+          dockLevel = DockBoard.load().level
+          harbor = false
+          play.message = ""
+        }
+      } else if let seed = studio {
         ModuleStudio(
           kit: seed,
           back: {
@@ -42,10 +50,11 @@ struct Workshop: View {
             if seed == 20 {
               classic = true
             } else {
-              book.open(seed)
-              editing = seed
+              let id = TemplateID.model(seed)
+              book.open(id)
+              editing = id
             }
-            play.tell("原型试车 · 保留自由作品")
+            play.message = ""
           }
         ).id(seed)
       } else if classic {
@@ -112,7 +121,10 @@ struct Workshop: View {
     let s = min(w / 745, h / 313, 1.64)
     let gap = max(6, 12 * s)
     let width = (w - gap * 4) / 5
-    let cardH = min(h * 0.57, width * 1.33)
+    let expanded = tab < 2
+    let available = h - max(44, 46 * s) * 2 - max(48, min(56 * s, h * 0.155))
+    let cardH =
+      expanded ? min(width * 1.12, (available - gap - 25) / 2) : min(h * 0.49, width * 1.33)
     let color = WorkshopTab.all[tab].tint
     return VStack(spacing: 0) {
       HStack(spacing: 7 * s) {
@@ -135,58 +147,114 @@ struct Workshop: View {
         }
       }
       Spacer(minLength: 5)
-      HStack(spacing: gap) {
-        ForEach(KitModel.all.filter { $0.id / 5 == tab }) { kit in
+      Button {
+        harbor = true
+        IslandAudio.shared.play("click")
+      } label: {
+        HStack(spacing: 14 * s) {
+          Image(systemName: "shippingbox.fill").font(.system(size: 23 * s))
+            .foregroundStyle(.yellow).padding(.leading, 16 * s)
+          Text("港口起重机").font(.system(size: 20 * s, weight: .heavy, design: .rounded))
+          Text("动手吊货箱").font(.system(size: 15 * s, weight: .bold)).opacity(0.9)
+          Spacer()
+          HStack(spacing: 5 * s) {
+            ForEach(0..<4, id: \.self) { index in
+              Image(systemName: ["heart.fill", "star.fill", "circle.fill", "diamond.fill"][index])
+                .font(.system(size: 14 * s)).frame(width: 28 * s, height: 26 * s)
+                .background(
+                  Color(uiColor: UIColor(toy: ["e84944", "ee9511", "098d9f", "8354d3"][index])),
+                  in: RoundedRectangle(cornerRadius: 5 * s)
+                )
+                .overlay(
+                  RoundedRectangle(cornerRadius: 5 * s).stroke(.white.opacity(0.46), lineWidth: 1.2)
+                )
+            }
+          }
+          Spacer()
+          Text("第\(dockLevel+1) / 100 关").font(
+            .system(size: 16 * s, weight: .bold, design: .rounded)
+          ).monospacedDigit()
+          Image(systemName: "play.circle.fill").font(.system(size: 29 * s)).foregroundStyle(.yellow)
+            .padding(.trailing, 14 * s)
+        }
+        .frame(height: max(48, min(56 * s, h * 0.155)))
+        .foregroundStyle(.white)
+        .background(
+          LinearGradient(
+            colors: [
+              Color(uiColor: UIColor(toy: "165571")), Color(uiColor: UIColor(toy: "008e97")),
+            ],
+            startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 18 * s))
+      }.accessibilityLabel("港口起重机").accessibilityValue("第\(dockLevel+1)关")
+      Spacer(minLength: 5)
+      LazyVGrid(
+        columns: Array(repeating: GridItem(.fixed(width), spacing: gap), count: 5), spacing: gap
+      ) {
+        ForEach(KitModel.all.filter { KitModel.category($0.id) == tab }) { kit in
           let n = book.tried(kit.id).count
           let active = book.current == kit.id
           Button {
             challenge = nil
             play.buildingChallenge = false
             book.current = kit.id
-            studio = kit.id
+            studio = TemplateID.fromModel(kit.id)
             IslandAudio.shared.play("click")
           } label: {
             VStack(spacing: 0) {
-              HStack {
-                if active {
-                  Text("上次玩").fontWeight(.bold).foregroundStyle(color)
-                } else {
-                  Text("自由搭").foregroundStyle(Color.ink.opacity(0.69))
-                }
-                Spacer()
-                Image(systemName: n > 0 ? "checkmark.seal.fill" : "circle.dashed").foregroundStyle(
-                  n > 0 ? Color.meadow : color.opacity(0.7))
-              }.font(.system(size: max(11, 13 * s), weight: .bold, design: .rounded)).padding(
-                .horizontal, width * 0.085)
+              if !expanded {
+                HStack {
+                  if active {
+                    Text("上次玩").fontWeight(.bold).foregroundStyle(color)
+                  } else {
+                    Text("自由搭").foregroundStyle(Color.ink.opacity(0.69))
+                  }
+                  Spacer()
+                  Image(systemName: n > 0 ? "checkmark.seal.fill" : "circle.dashed")
+                    .foregroundStyle(
+                      n > 0 ? Color.meadow : color.opacity(0.7))
+                }.font(.system(size: max(11, 13 * s), weight: .bold, design: .rounded)).padding(
+                  .horizontal, width * 0.085)
+              }
               Spacer(minLength: 1)
               Image("poster" + String(kit.id)).resizable().scaledToFit()
-                .frame(width: width * 0.9, height: cardH * 0.48)
+                .frame(width: width * 0.9, height: cardH * (expanded ? 0.65 : 0.48))
                 .shadow(color: Color.black.opacity(0.12), radius: 2, y: 4)
               Spacer(minLength: 2)
               Text(kit.name).foregroundStyle(Color.ink).font(
-                .system(size: max(13, 18 * s), weight: .heavy, design: .rounded))
-              Text(n == 0 ? "点开拆装" : "已试 \(n) 种").font(
-                .system(size: max(12, 14 * s), weight: .bold, design: .rounded)
-              ).foregroundStyle(Color.caramel).padding(.top, 3)
-            }.padding(.vertical, cardH * 0.068).frame(width: width, height: cardH)
-              .background(
-                RoundedRectangle(cornerRadius: 21 * s).fill(
-                  LinearGradient(colors: [.white, .biscuit], startPoint: .top, endPoint: .bottom))
-              )
-              .overlay(
-                RoundedRectangle(cornerRadius: 21 * s).strokeBorder(
-                  active ? color : .white, lineWidth: 3)
-              )
-              .shadow(color: Color.caramel.opacity(0.17), radius: 3, y: 5)
+                .system(size: max(12, min(18 * s, cardH * 0.19)), weight: .heavy, design: .rounded)
+              ).lineLimit(1).minimumScaleFactor(0.7)
+              if !expanded {
+                Text(n == 0 ? "点开拆装" : "已试 \(n) 种").font(
+                  .system(size: max(12, 14 * s), weight: .bold, design: .rounded)
+                ).foregroundStyle(Color.caramel).padding(.top, 3)
+              }
+            }.padding(.vertical, cardH * (expanded ? 0.042 : 0.068)).frame(
+              width: width, height: cardH
+            )
+            .background(
+              RoundedRectangle(cornerRadius: 21 * s).fill(
+                LinearGradient(colors: [.white, .biscuit], startPoint: .top, endPoint: .bottom))
+            )
+            .overlay(
+              RoundedRectangle(cornerRadius: 21 * s).strokeBorder(
+                active ? color : .white, lineWidth: 3)
+            )
+            .shadow(color: Color.caramel.opacity(0.17), radius: 3, y: 5)
+            .overlay(alignment: .topTrailing) {
+              if expanded && (active || n > 0) {
+                Image(systemName: active ? "bookmark.fill" : "checkmark.seal.fill")
+                  .foregroundStyle(active ? color : Color.meadow).padding(7)
+              }
+            }
           }.accessibilityLabel(kit.name).accessibilityValue("已试过\(n)种搭配")
         }
       }.id(tab).transition(.opacity)
       Spacer(minLength: 7)
       HStack(spacing: 9 * s) {
         HStack(spacing: 8 * s) {
-          Label("\(book.finished)/20", systemImage: "hammer.fill")
+          Label("\(book.finished)/\(KitModel.all.count)", systemImage: "hammer.fill")
             .accessibilityLabel("已试玩\(book.finished)个模型")
-          Label("\(book.total)/320", systemImage: "square.stack.3d.up.fill")
+          Label("\(book.total)/\(KitModel.all.count * 16)", systemImage: "square.stack.3d.up.fill")
             .accessibilityLabel("已发现\(book.total)种搭配")
         }
         .font(.system(size: max(12, 15 * s), weight: .bold, design: .rounded))

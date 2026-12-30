@@ -8,6 +8,7 @@ assets.mkdir(exist_ok=True)
 info=dict(author='xcode',version=1)
 (assets/'Contents.json').write_text(json.dumps(dict(info=info)))
 for item in json.loads((out/'ModuleList.json').read_text()):
+ if item['kit']>20:continue  # Written by expansion_icons.py
  i=item['id'];x=i%16*160;y=i//16*160
  part=img.crop((x,y,x+160,y+160));assert part.getbbox(),item
  name='brick'+str(i);p=assets/(name+'.imageset')

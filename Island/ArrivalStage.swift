@@ -36,6 +36,7 @@ struct ArrivalStage: UIViewRepresentable {
     ) {
       let g = SCNBox(width: w, height: h, length: d, chamferRadius: min(0.045, h * 0.4))
       g.materials = [Models.coat(UIColor(toy: hex))]
+      g.chamferSegmentCount = 4
       let n = SCNNode(geometry: g)
       n.position = SCNVector3(x, y, z)
       root.addChildNode(n)

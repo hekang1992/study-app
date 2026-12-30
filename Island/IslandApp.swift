@@ -66,10 +66,59 @@ enum Place: Int, CaseIterable, Identifiable {
   var parents = false
   var picking = false
   var buildingChallenge = false
+  var inHarbor = false
   var progress = IslandProgress.load()
-  var stage: Int { progress.current(place.id) }
+  var journal = IslandJournal.load()
+  var atlas = true
+  var editingIsland = false
+  var chartReset = 0
+  var showStories = false
+  var tale: IslandTale?
+  var job: IslandJob?
+  var jobDone = false
+  var ride: DispatchModel?
+  var parked: DispatchModel?
+  var garageSource = 0
+  var stage: Int {
+    guard let job else { return progress.current(place.id) }
+    switch job {
+    case .dive: return advanced ? 5 : 0
+    case .weigh: return advanced ? 2 : 0
+    default: return 0
+    }
+  }
+  func begin(_ story: IslandTale) {
+    if journal.next(story) == nil { journal.replay(story) }
+    guard let next = journal.next(story), let destination = Place(rawValue: next.location) else {
+      return
+    }
+    journal.recent = story.id
+    journal.save()
+    go(destination)
+    tale = story
+    job = next
+    if !muted { IslandAudio.shared.say(next.prompt) }
+  }
+  func leave() {
+    let wasStory = tale != nil
+    go(.shore)
+    showStories = wasStory
+  }
+  func nextJob() {
+    guard let story = tale, jobDone else { return }
+    if journal.next(story) == nil {
+      go(.shore)
+      atlas = true
+      chartReset += 1
+    } else {
+      begin(story)
+    }
+  }
+
   var roundID = 0
   var prompt: String {
+    if inHarbor { return "港口起重机 · 货箱归位" }
+    if let job { return job.prompt }
     switch place {
     case .ocean where stage >= 5: return "接小鱼回港，蓝箭头多推一格"
     case .home where !buildingChallenge: return place.hint
@@ -81,11 +130,13 @@ enum Place: Int, CaseIterable, Identifiable {
     }
   }
   var explanation: String {
+    if inHarbor { return "先点一堆货箱，再点要放的地方。一次只能搬最上面一箱。条纹台可以暂放，最后把货箱送到图案一样的码头。" }
+    if let job { return job.prompt }
     if place == .ocean && stage >= 5 { return place.help + "遇到蓝色箭头，洋流会顺着箭头再推一格。" }
     if place == .home && !buildingChallenge { return place.help }
     guard stage >= 60 else { return place.help }
     switch place {
-    case .home: return prompt + "。装好后按启动，想再看一遍就点重播。"
+    case .home: return prompt + "。装好后按启动。左右拖动模型，点它试试。"
     default: return place.help
     }
   }
@@ -102,6 +153,10 @@ enum Place: Int, CaseIterable, Identifiable {
     stage == 99 ? "选关" : next
   }
   func advance() {
+    if job != nil {
+      nextJob()
+      return
+    }
     if stage < 99 { select(stage + 1) } else { picking = true }
   }
   var message = ""
@@ -118,6 +173,13 @@ enum Place: Int, CaseIterable, Identifiable {
   @ObservationIgnored private var dismiss: Task<Void, Never>?
   func complete() {
     guard place != .shore else { return }
+    if let tale, let job {
+      if !jobDone && journal.finish(job, in: tale) {
+        journal.save()
+        jobDone = true
+      }
+      return
+    }
     if place != .patterns {
       guard progress.clear(place.id, stage) else { return }
       progress.save()
@@ -145,7 +207,16 @@ enum Place: Int, CaseIterable, Identifiable {
     message = ""
     IslandAudio.shared.stop()
     roundID = 0
+    inHarbor = false
     buildingChallenge = false
+    job = nil
+    tale = nil
+    ride = nil
+    jobDone = false
+    parked = nil
+    garageSource = 0
+    editingIsland = false
+    showStories = false
     place = p
     IslandAudio.shared.play("wood")
   }
@@ -172,28 +243,37 @@ struct ContentView: View {
         } else {
           Landscape(place: play.place).allowsHitTesting(false)
           if map {
-            World()
+            if play.atlas {
+              ChartHome()
+                .frame(width: w, height: h - top)
+                .position(x: w / 2, y: (h + top) / 2)
+            } else {
+              World()
+            }
           } else {
-            game.id("\(play.place.id)-\(play.roundID)").transition(.opacity)
-              .frame(
-                width: w - 2
-                  * ([Place.town, .home, .ocean].contains(play.place) ? max(16, pad * 0.57) : pad),
-                height: h - top - max(14, h * 0.04)
-              )
-              .position(x: w / 2, y: (h + top - max(14, h * 0.04)) / 2)
+            game.id("\(play.place.id)-\(play.roundID)-\(play.job?.rawValue ?? -1)").transition(
+              .opacity
+            )
+            .frame(
+              width: w - 2
+                * ([Place.town, .home, .ocean].contains(play.place) ? max(16, pad * 0.57) : pad),
+              height: h - top - max(14, h * 0.04)
+            )
+            .position(x: w / 2, y: (h + top - max(14, h * 0.04)) / 2)
           }
           HStack(spacing: 10) {
             if map {
-              Image("logo").resizable().scaledToFit().frame(width: min(w * 0.26, top * 3.3))
-                .accessibilityLabel("芽芽奇趣岛")
+              ChartBar(d: d, compact: w < 900)
             } else {
               Button {
-                play.go(.shore)
+                play.leave()
               } label: {
                 Image(systemName: "house.fill").frame(width: d, height: d).toy()
               }.accessibilityLabel("返回小岛")
             }
-            if !map && play.place != .patterns && (play.place != .home || play.buildingChallenge) {
+            if !map && play.job == nil && play.place != .patterns
+              && (play.place != .home || play.buildingChallenge)
+            {
               Button {
                 play.picking = true
               } label: {
@@ -207,7 +287,17 @@ struct ContentView: View {
               }.accessibilityLabel("第\(play.stage+1)关，选择关卡")
             }
             Spacer()
-            if !map {
+            if let tale = play.tale, let job = play.job {
+              Text("\((tale.steps.firstIndex(of:job) ?? 0)+1)/\(tale.steps.count)")
+                .monospacedDigit().padding(.horizontal, 12).frame(height: d).toy(true)
+            }
+            if play.place == .home && play.job == nil && !play.buildingChallenge && !play.inHarbor {
+              Text(play.message.isEmpty ? "我的家园" : play.message)
+                .font(.system(size: max(16, d * 0.36), weight: .bold, design: .rounded))
+                .lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Color.ink)
+                .frame(maxWidth: w * 0.475)
+              Spacer()
+            } else if !map {
               Button {
                 if play.muted {
                   play.tell(play.prompt)
@@ -242,6 +332,8 @@ struct ContentView: View {
             }
           }.font(.system(size: d * 0.423, weight: .bold)).frame(width: w - 2 * pad, height: top)
             .position(x: w / 2, y: top / 2 + 3)
+          if play.showStories { StoryShelf() }
+          if play.jobDone { JourneyResult() }
         }
       }.frame(width: w, height: h).clipped()
         .animation(reduce ? nil : .easeInOut(duration: 0.24), value: play.place)
@@ -253,16 +345,20 @@ struct ContentView: View {
       .environment(play)
   }
   @ViewBuilder var game: some View {
-    switch play.place {
-    case .town: RailGame()
-    case .farm: CanalGame()
-    case .forest: ForestGame()
-    case .kitchen: SandwichGame(hard: play.advanced, level: play.stage)
-    case .home: Workshop()
-    case .ocean: DiveGame()
-    case .patterns: PatternsGame()
-    case .bonds: BondGame(stage: play.stage)
-    case .shore: EmptyView()
+    if let job = play.job {
+      JourneyStage(job: job)
+    } else {
+      switch play.place {
+      case .town: RailGame()
+      case .farm: CanalGame()
+      case .forest: ForestGame()
+      case .kitchen: SandwichGame(hard: play.advanced, level: play.stage)
+      case .home: Workshop()
+      case .ocean: DiveGame()
+      case .patterns: PatternsGame()
+      case .bonds: BondGame(stage: play.stage)
+      case .shore: EmptyView()
+      }
     }
   }
 }
